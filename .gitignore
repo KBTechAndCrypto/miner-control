@@ -3,3 +3,4 @@ docker/.env
 docker/tailscale/state/
 casaos/.env
 node_modules/
+app/public/private/
