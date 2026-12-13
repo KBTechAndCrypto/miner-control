@@ -369,3 +369,21 @@ Auf der Seite **LOG** neben „CSV“: **🧾 Support-Export**. Er nimmt den ger
 Inhalt: Dashboard-Version und Zeitzone, pro Miner Firmware, Board-Revision, ASIC, aktuelle Werte, Lüfter, Pools, abgelehnte Shares, Verfügbarkeit, Startzeiten, die Ausfälle und Neustarts im Zeitraum, eine **Stunden-Übersicht als Textgrafik** und alle Log-Einträge. Am Ende stehen die Warngrenzen.
 
 Vor dem Speichern siehst du eine **Vorschau**. Häkchen: **IP-Adressen entfernen** und **Pool-Adressen entfernen** (beide an), **Miner-Namen ersetzen** (aus). **Wallet-Adressen werden immer entfernt**, Pool-Benutzernamen sind nie enthalten. Dann **Kopieren** (für ein Ticket-Formular) oder **Als .txt speichern** (zum Anhängen).
+
+---
+
+## 20. Zwei Adressen für einen Miner (LAN und WLAN)
+
+Manche Miner haben LAN **und** WLAN, z. B. der LuckyAxe B401: Fällt das Kabel aus, übernimmt das WLAN – mit einer **anderen IP-Adresse**. Damit der Miner dann nicht als „offline“ zählt, trägst du unter **⚙ EINSTELLUNGEN** im Feld der IP beide Adressen ein, mit Komma getrennt:
+
+```
+192.168.178.42, 192.168.178.43
+```
+
+- Miner Control fragt zuerst die Adresse, die zuletzt geantwortet hat, und probiert sonst sofort die andere. Der Miner bleibt **online**, Uptime und Verlauf laufen weiter.
+- Auf der Miner-Karte steht die gerade benutzte Adresse; bei der zweiten mit dem Zusatz **(2. Adresse)**. „ÖFFNEN ↗“ geht dann auch dorthin.
+- Im **LOG** steht eine Notiz, wenn der Miner über die zweite Adresse antwortet und wenn er wieder über die erste kommt – so siehst du, dass das Kabel mal weg war. Eine Push-Nachricht gibt es dafür nicht.
+- Sicherheit: Unter der zweiten Adresse muss **derselbe Hostname** antworten. Antwortet dort ein anderes Gerät, zählt das nicht („unter der zweiten Adresse antwortet ein anderes Gerät“).
+
+**Tipp:** In der Fritzbox beiden Zugängen eine feste Adresse geben (*Heimnetz → Netzwerk → Gerät bearbeiten → „Diesem Netzwerkgerät immer die gleiche IPv4-Adresse zuweisen“*). Die Fritzbox sieht LAN und WLAN als zwei Geräte, weil beide eine eigene MAC-Adresse haben.
+

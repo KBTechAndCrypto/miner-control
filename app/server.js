@@ -30,7 +30,7 @@ const FETCH_TIMEOUT_MS = 5000;
 
 const PROFILE_NAMES = { 0: '🍃 ECO', 1: '⚖️ Normal', 2: '⚡ Power', 3: '⚙️ Custom', 4: '🌙 Silent' };
 
-const APP_VERSION = '1.7.1';   // shown in the support export
+const APP_VERSION = '1.11.4';   // shown in the support export
 const DEFAULT_LANG = i18n.normalise(process.env.MC_LANG) || 'de';
 
 const DEFAULT_CONFIG = {
@@ -40,7 +40,7 @@ const DEFAULT_CONFIG = {
   pollSeconds: 10,
   retentionDays: 30,
   alerts: { asicTemp: 70, vrTemp: 85, hashPct: 80, offlineMin: 2, minVinPct: 93 },
-  push: { block: true, offline: true, warn: true, online: true, pool: true, best: false, cooldownMin: 15 },
+  push: { block: true, offline: true, warn: true, online: true, pool: true, best: true, cooldownMin: 15, v: 2 },
   miners: []
 };
 
@@ -61,7 +61,10 @@ let config = Object.assign({}, DEFAULT_CONFIG, readJson(CONFIG_FILE, {}));
 if (!i18n.normalise(config.lang)) config.lang = DEFAULT_LANG;
 config.cost = Object.assign({}, DEFAULT_CONFIG.cost, config.cost || {});
 config.alerts = Object.assign({}, DEFAULT_CONFIG.alerts, config.alerts || {});
+// until 1.11.3 the "best" switch could not be saved (it was always stored as off): switch it on once
+const oldPush = !config.push || config.push.v !== 2;
 config.push = Object.assign({}, DEFAULT_CONFIG.push, config.push || {});
+if (oldPush) { config.push.best = true; config.push.v = 2; }
 if (!Array.isArray(config.miners)) config.miners = [];
 writeJson(CONFIG_FILE, config);
 
@@ -87,7 +90,7 @@ const T = (key, args) => i18n.tr(config.lang, key, args);
 function fmtSecs(s) { return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s`; }
 
 function addEvent(level, minerId, k, a, src = 'miner') {
-  const m = config.miners.find(x => x.id === minerId);
+  const m = allMiners().find(x => x.id === minerId);
   const text = T(k, a);
   store.events.unshift({ t: Date.now(), level, id: m ? m.id : '', miner: m ? m.name : '', k, a, text, src });
   if (store.events.length > MAX_EVENTS) store.events.length = MAX_EVENTS;
@@ -182,7 +185,7 @@ function normalise(j) {
     power: num(j.power),
     vin, nominal,
     temps,
-    vrTemp: num(j.vrTemp),
+    vrTemp: num(j.vrTemp) !== null && j.vrTemp >= 0 ? j.vrTemp : null,    // -1 = no reading
     freq: num(j.frequency),
     vcore: num(j.coreVoltageActual) || num(j.coreVoltage),   // mV
     errorPct: num(j.errorPercentage),
@@ -259,18 +262,21 @@ function checkPools(m, st, d) {
   });
 }
 
-function checkAlerts(m, st, d, silent) {
+function checkAlerts(m, st, d, silent, extra = []) {
   const a = config.alerts, now = new Map();
   // an alert is {k: translation key, a: values}; 'key' identifies it, so the same alert with a new value is not a new alert
   const add = (k, args, key = k) => now.set(key, { k, a: args });
   const maxT = d.temps.length ? Math.max(...d.temps) : null;
-  if (maxT !== null && maxT > a.asicTemp) add('alert.asic', { v: maxT.toFixed(1) });
-  if (d.vrTemp !== null && d.vrTemp > a.vrTemp) add('alert.vr', { v: d.vrTemp.toFixed(1) });
-  if (d.hash !== null && d.expected && (d.uptime || 0) > 600 && !d.paused && d.hash < d.expected * a.hashPct / 100)
-    add('alert.hash', { v: (d.hash / d.expected * 100).toFixed(0) });
+  {
+    if (maxT !== null && maxT > a.asicTemp) add('alert.asic', { v: maxT.toFixed(1) });
+    if (d.vrTemp !== null && d.vrTemp > a.vrTemp) add('alert.vr', { v: d.vrTemp.toFixed(1) });
+    if (d.hash !== null && d.expected && (d.uptime || 0) > 600 && !d.paused && d.hash < d.expected * a.hashPct / 100)
+      add('alert.hash', { v: (d.hash / d.expected * 100).toFixed(0) });
+    if ((d.uptime || 0) > 120) for (const f of d.fans) if (f.stalled) add('alert.fan', { name: f.name, pct: f.pct ?? '-' }, 'alert.fan:' + f.name);
+  }
   if (d.vin !== null && d.nominal && d.vin < d.nominal * a.minVinPct / 100) add('alert.vin', { v: d.vin.toFixed(2) });
   if (d.overheat) add('alert.overheat', {});
-  if ((d.uptime || 0) > 120) for (const f of d.fans) if (f.stalled) add('alert.fan', { name: f.name, pct: f.pct ?? '-' }, 'alert.fan:' + f.name);
+  for (const [k, args] of extra) add(k, args);
   // after a dashboard restart, alerts that are already active are shown on the card but not logged again
   if (!silent) for (const [key, al] of now) if (!st.alerts.has(key)) addEvent('warn', m.id, al.k, al.a);
   st.alerts = now;
@@ -295,7 +301,7 @@ function flushBucket(id) {
 }
 function pruneHistory() {
   const cutoff = Date.now() - config.retentionDays * 86400000;
-  const ids = new Set(config.miners.map(m => m.id));
+  const ids = new Set(allMiners().map(m => m.id));
   for (const id of Object.keys(history)) {
     if (!ids.has(id)) { delete history[id]; continue; }
     const arr = history[id];
@@ -304,20 +310,67 @@ function pruneHistory() {
   }
 }
 
+function allMiners() { return config.miners; }
+
+// ---------- share totals that survive miner restarts ----------
+// AxeOS counts accepted/rejected shares only since its last boot. Miner Control keeps its own total per miner:
+// when the counters (or the uptime) go back, the last counts are added to a base that is kept in store.track.
+function trackShares(m, d) {
+  const t = store.track[m.id] || (store.track[m.id] = {});
+  const sh = t.shares || (t.shares = { baseAcc: 0, baseRej: 0, lastAcc: 0, lastRej: 0, lastUp: null, since: Date.now() });
+  const acc = d.accepted || 0, rej = d.rejected || 0;
+  const reset = acc < sh.lastAcc || rej < sh.lastRej || (typeof d.uptime === 'number' && sh.lastUp !== null && d.uptime + 5 < sh.lastUp);
+  if (reset) { sh.baseAcc += sh.lastAcc; sh.baseRej += sh.lastRej; }
+  if (reset || acc !== sh.lastAcc || rej !== sh.lastRej) storeDirty = true;
+  sh.lastAcc = acc; sh.lastRej = rej;
+  if (typeof d.uptime === 'number') sh.lastUp = d.uptime;
+}
+const sharesOf = m => {
+  const sh = (store.track[m.id] || {}).shares;
+  return sh ? { acc: sh.baseAcc + sh.lastAcc, rej: sh.baseRej + sh.lastRej, since: sh.since } : undefined;
+};
+
 // ---------- polling ----------
+// A miner may have up to two addresses, separated by a comma (e.g. LAN and Wi-Fi of the same device).
+const addrsOf = m => String(m.ip || '').split(/[,;\s]+/).map(x => x.trim()).filter(Boolean).slice(0, 2);
+const baseOf = a => (/^https?:\/\//.test(a) ? a : `http://${a}`);
+
+// asks one address; on a second address the hostname must match the one already known (no foreign device)
+async function fetchInfo(addr, host) {
+  const res = await fetch(`${baseOf(addr)}/api/system/info`, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const d = normalise(await res.json());
+  if (host && d.hostname && d.hostname !== host) throw new Error('OTHER_DEVICE');
+  return d;
+}
+
 async function pollMiner(m) {
   const st = live[m.id] || (live[m.id] = { online: false, lastSeen: 0, lastError: '', data: null, alerts: new Map(), everSeen: false });
+  if (st.busy) return;              // previous poll still waiting (two addresses can take two timeouts)
+  st.busy = true;
   try {
-    const base = /^https?:\/\//.test(m.ip) ? m.ip : `http://${m.ip}`;
-    const res = await fetch(`${base}/api/system/info`, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const d = normalise(await res.json());
+    // try the address that answered last time first, then the other one
+    const addrs = addrsOf(m);
+    if (!addrs.includes(st.addr)) st.addr = addrs[0];
+    const order = [st.addr, ...addrs.filter(a => a !== st.addr)];
+    let d = null, used = null, err = null;
+    for (const a of order) {
+      try { d = await fetchInfo(a, addrs.length > 1 ? st.host : ''); used = a; break; } catch (e) { err = e; }
+    }
+    if (!d) throw err;
+    if (d.hostname) st.host = d.hostname;
+    // the miner answered on its other address: only noted in the log (e.g. LAN down, Wi-Fi took over)
+    if (used !== st.addr) {
+      if (st.everSeen) addEvent('note', m.id, used === addrs[0] ? 'ev.addrBack' : 'ev.addrOther', { ip: used });
+      st.addr = used;
+    }
     const firstPoll = !st.everSeen;
     if (!st.online && st.everSeen) addEvent('ok', m.id, 'ev.online', {});
     st.online = true; st.everSeen = true; st.lastSeen = Date.now(); st.lastError = ''; st.data = d;
     checkEvents(m, d);
     checkAlerts(m, st, d, firstPoll);
     checkPools(m, st, d);
+    trackShares(m, d);
     addSample(m.id, d);
     const u = uptime.poll(m.id, d);
     // restarts are only logged, not pushed (they may have been done on purpose)
@@ -333,7 +386,7 @@ async function pollMiner(m) {
       addEvent('bad', m.id, 'ev.offline', { err: st.lastError });
     }
     if (!st.everSeen) st.online = false;
-  }
+  } finally { st.busy = false; }
 }
 
 let pollTimer = null;
@@ -353,7 +406,7 @@ setInterval(() => {
   for (const id of Object.keys(bucket)) if (bucket[id].minute !== minute) flushBucket(id);
   pruneHistory();
   writeJson(HISTORY_FILE, history);
-  uptime.tick(config.miners.map(m => m.id));
+  uptime.tick(allMiners().map(m => m.id));
   pruneEvents();
 }, 60000);
 
@@ -371,7 +424,7 @@ function eventsFor(q) {
   const from = Math.max(Number(q.get('from')) || 0, Date.now() - days * 86400000);
   const to = Number(q.get('to')) || Infinity;
   const miner = q.get('miner') || 'all', level = q.get('level') || 'all';
-  const m = config.miners.find(x => x.id === miner);
+  const m = allMiners().find(x => x.id === miner);
   const list = store.events.filter(e => e.t >= from && e.t < to
     // 'pools' = the pool-change entries of the miners (fallback, lost/back, changed)
     && (level === 'all' || (level === 'pools' ? e.src !== 'pool' && /^ev\.pool[A-Z]/.test(e.k || '') : e.level === level))
@@ -388,7 +441,7 @@ function supportFor(q) {
   const miner = q.get('miner') || 'all';
   const days = Math.min(EVENT_DAYS, Math.max(1, Number(q.get('days')) || 7));
   const from = Math.max(Number(q.get('from')) || 0, Date.now() - days * 86400000), to = Number(q.get('to')) || Date.now();
-  const sel = config.miners.filter(m => miner === 'all' || m.id === miner);
+  const sel = allMiners().filter(m => miner === 'all' || m.id === miner);
   const up = uptime.report(sel, Date.now(), 1000);
   const miners = sel.map(m => {
     const st = live[m.id] || {}, d = st.data || {};
@@ -401,11 +454,11 @@ function supportFor(q) {
         power: d.power, temps: d.temps, vrTemp: d.vrTemp, vin: d.vin, nominal: d.nominal, uptime: d.uptime, errorPct: d.errorPct,
         fans: (d.fans || []).map(f => ({ name: f.name, pct: f.pct, rpm: f.rpm, mode: f.mode })),
         pools: (d.pools || []).map(p => ({ host: p.host, fallback: !!p.fallback, connected: p.connected, share: p.share, accepted: p.accepted, rejected: p.rejected })),
-        rejectedReasons: d.rejectedReasons || []
+        rejectedReasons: d.rejectedReasons || [],
       } : null,
       uptime: { d1: u.d1, d7: u.d7, d30: u.d30, outages: u.outages, longest: u.longest, restarts: u.restarts, boot: u.boot || null, since: u.since },
       outages: up.recent.filter(x => x.id === m.id && x.to >= from && x.from <= to),
-      grid: uptime.hours(config.miners, m.id)
+      grid: uptime.hours(allMiners(), m.id)
     };
   });
   return {
@@ -426,7 +479,7 @@ function historyFor(range) {
   const n = Math.ceil((now - start) / step);
   const series = {};
   let first = n;
-  for (const m of config.miners) {
+  for (const m of allMiners()) {
     const sum = new Array(n).fill(0), cnt = new Array(n).fill(0);
     for (const p of history[m.id] || []) {
       if (p[0] < start) continue;
@@ -455,12 +508,15 @@ function stateJson() {
     retentionDays: config.retentionDays,
     pool: pool.info(),          // { available, dir } - the POOL page is hidden without ckpool
     now: Date.now(),
-    miners: config.miners.map(m => {
+    miners: allMiners().map(m => {
       const st = live[m.id] || {};
+      const via = st;
       return {
         id: m.id, name: m.name, ip: m.ip,
+        addr: via.addr || addrsOf(m)[0] || '', addrAlt: !!st.addr && st.addr !== addrsOf(m)[0],
         online: !!st.online, lastSeen: st.lastSeen || 0, lastError: st.lastError || '',
         alerts: st.alerts ? [...st.alerts.values()] : [],
+        shares: sharesOf(m),       // total since Miner Control tracks it (survives restarts)
         data: st.data || null
       };
     }),
@@ -535,15 +591,17 @@ function cleanConfig(body) {
       block: body.push ? !!body.push.block : config.push.block, offline: body.push ? !!body.push.offline : config.push.offline,
       warn: body.push ? !!body.push.warn : config.push.warn, online: body.push ? !!body.push.online : config.push.online,
       pool: body.push ? !!body.push.pool : config.push.pool, best: body.push ? !!body.push.best : config.push.best,
-      cooldownMin: Math.round(n(body.push && body.push.cooldownMin, 0, 1440, config.push.cooldownMin))
+      cooldownMin: Math.round(n(body.push && body.push.cooldownMin, 0, 1440, config.push.cooldownMin)), v: 2
     },
     pool: { name: String((body.pool && body.pool.name) || (config.pool && config.pool.name) || '').slice(0, 40), coin: String((body.pool && body.pool.coin) || (config.pool && config.pool.coin) || 'BCH').slice(0, 10).toUpperCase(), hideDays: Math.round(n(body.pool && body.pool.hideDays, 0, 365, (config.pool && config.pool.hideDays) ?? 7)) },
     miners: []
   };
   const list = Array.isArray(body.miners) ? body.miners.slice(0, 20) : [];
   for (const m of list) {
-    const ip = String(m.ip || '').trim();
-    if (!/^(https?:\/\/)?[A-Za-z0-9.\-:\[\]]{1,100}$/.test(ip)) continue;
+    // one or two addresses, separated by a comma
+    const parts = String(m.ip || '').split(/[,;\s]+/).map(x => x.trim()).filter(Boolean).slice(0, 2);
+    if (!parts.length || !parts.every(x => /^(https?:\/\/)?[A-Za-z0-9.\-:\[\]]{1,100}$/.test(x))) continue;
+    const ip = parts.join(', ');
     const old = config.miners.find(x => x.id === m.id);
     out.miners.push({ id: old ? old.id : crypto.randomBytes(4).toString('hex'), name: String(m.name || ip).slice(0, 40), ip });
   }
@@ -555,8 +613,21 @@ function send(res, code, type, body) {
   res.end(body);
 }
 
+// optional private files (own themes) in public/private - not part of the release
+const PRIVATE_RE = /^\/private\/((?:fonts\/)?[\w.-]+\.(js|css|woff2?|png))$/;
+const PRIVATE_TYPES = { js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', woff: 'font/woff', woff2: 'font/woff2', png: 'image/png' };
+
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
+  const pm = req.method === 'GET' && url.pathname.match(PRIVATE_RE);
+  if (pm) {
+    fs.readFile(path.join(PUBLIC_DIR, 'private', pm[1]), (err, buf) => {
+      // no private themes installed: an empty script, so the page loads without errors
+      if (err) return pm[1] === 'themes.js' ? send(res, 200, PRIVATE_TYPES.js, '') : send(res, 404, 'text/plain', 'missing');
+      send(res, 200, PRIVATE_TYPES[pm[2]], buf);
+    });
+    return;
+  }
   if (req.method === 'GET' && STATIC[url.pathname]) {
     const [file, type] = STATIC[url.pathname];
     fs.readFile(path.join(PUBLIC_DIR, file), (err, buf) =>
@@ -587,7 +658,7 @@ const server = http.createServer((req, res) => {
     req.on('data', c => { body += c; if (body.length > 2048) req.destroy(); });
     req.on('end', () => {
       let j = {}; try { j = JSON.parse(body || '{}'); } catch {}
-      scan.run(j.range, config.miners.map(m => m.ip))
+      scan.run(j.range, config.miners.flatMap(addrsOf))
         .then(r => send(res, 200, 'application/json', JSON.stringify(r)))
         .catch(e => send(res, e.code === 'BUSY' ? 429 : 400, 'application/json', JSON.stringify({ error: e.code || 'FAILED' })));
     });
@@ -613,8 +684,8 @@ const server = http.createServer((req, res) => {
   if (req.method === 'GET' && url.pathname === '/api/state') return send(res, 200, 'application/json', JSON.stringify(stateJson()));
   if (req.method === 'GET' && url.pathname === '/api/events') return send(res, 200, 'application/json', JSON.stringify(eventsFor(url.searchParams)));
   if (req.method === 'GET' && url.pathname === '/api/support') return send(res, 200, 'application/json', JSON.stringify(supportFor(url.searchParams)));
-  if (req.method === 'GET' && url.pathname === '/api/uptime/hours') return send(res, 200, 'application/json', JSON.stringify(uptime.hours(config.miners, url.searchParams.get('miner') || 'all')));
-  if (req.method === 'GET' && url.pathname === '/api/uptime') return send(res, 200, 'application/json', JSON.stringify(uptime.report(config.miners)));
+  if (req.method === 'GET' && url.pathname === '/api/uptime/hours') return send(res, 200, 'application/json', JSON.stringify(uptime.hours(allMiners(), url.searchParams.get('miner') || 'all')));
+  if (req.method === 'GET' && url.pathname === '/api/uptime') return send(res, 200, 'application/json', JSON.stringify(uptime.report(allMiners())));
   if (req.method === 'GET' && url.pathname === '/api/history') return send(res, 200, 'application/json', JSON.stringify(historyFor(url.searchParams.get('range'))));
   if (req.method === 'GET' && url.pathname === '/api/config') return send(res, 200, 'application/json', JSON.stringify(config));
   if (req.method === 'POST' && url.pathname === '/api/config') {
@@ -626,7 +697,7 @@ const server = http.createServer((req, res) => {
         config = cleanConfig(JSON.parse(body));
         if (config.cost.currency !== oldCur) pool.refreshPrice();   // coin price is fetched in the chosen currency
         writeJson(CONFIG_FILE, config);
-        for (const id of Object.keys(live)) if (!config.miners.find(m => m.id === id)) delete live[id];
+        for (const id of Object.keys(live)) if (!allMiners().find(m => m.id === id)) delete live[id];
         pruneHistory();
         schedule();
         send(res, 200, 'application/json', JSON.stringify(config));
@@ -641,7 +712,7 @@ const server = http.createServer((req, res) => {
 
 function shutdown() {
   for (const id of Object.keys(bucket)) flushBucket(id);
-  try { writeJson(HISTORY_FILE, history); writeJson(STORE_FILE, store); uptime.tick(config.miners.map(m => m.id)); } catch {}
+  try { writeJson(HISTORY_FILE, history); writeJson(STORE_FILE, store); uptime.tick(allMiners().map(m => m.id)); } catch {}
   process.exit(0);
 }
 process.on('SIGTERM', shutdown);

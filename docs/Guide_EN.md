@@ -369,3 +369,21 @@ On the **LOG** page next to “CSV”: **🧾 Support export**. It takes the cur
 Content: dashboard version and time zone, per miner firmware, board revision, ASIC, current values, fans, pools, rejected shares, availability, boot times, the outages and restarts in the period, an **hour overview as a text graphic** and all log entries. The alert thresholds are at the end.
 
 Before saving you see a **preview**. Checkboxes: **remove IP addresses** and **remove pool addresses** (both on), **replace miner names** (off). **Wallet addresses are always removed**, pool user names are never included. Then **Copy** (for a ticket form) or **Save as .txt** (to attach).
+
+---
+
+## 20. Two addresses for one miner (LAN and Wi-Fi)
+
+Some miners have LAN **and** Wi-Fi, e.g. the LuckyAxe B401: if the cable fails, Wi-Fi takes over – with a **different IP address**. So that the miner does not count as "offline", enter both addresses in the IP field under **⚙ SETTINGS**, separated by a comma:
+
+```
+192.168.1.42, 192.168.1.43
+```
+
+- Miner Control first asks the address that answered last time and otherwise tries the other one right away. The miner stays **online**, uptime and history keep running.
+- The miner card shows the address in use; the second one is marked **(2nd address)**. "OPEN ↗" goes there as well.
+- The **LOG** gets a note when the miner answers on its second address and when it is back on the first one – so you can see that the cable was gone for a while. There is no push message for this.
+- Safety: the **same hostname** must answer on the second address. If a different device answers there, it does not count ("a different device answers on the second address").
+
+**Tip:** give both connections a fixed address in your router (DHCP reservation). The router sees LAN and Wi-Fi as two devices because each has its own MAC address.
+

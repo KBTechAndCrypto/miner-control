@@ -17,7 +17,11 @@
               bg: '#050206', panel: 'rgba(13,4,18,.82)', dlg: '#0b0310', fill0: '#5a1e7a', rgb: '199,125,255',
               wdim: '#8a52b8', wmute: '#5c3680' }
   };
+  // optional private themes (public/private/themes.js, not part of the release)
+  const PRIV = (window.MC_PRIVATE && window.MC_PRIVATE.themes) || {};
+  for (const k in PRIV) THEMES[k] = PRIV[k];
   const DEFAULT = 'green';
+  let extraCls = [];
   function norm(n) { n = String(n || '').toLowerCase(); return THEMES[n] ? n : DEFAULT; }
   function get() { try { return norm(localStorage.getItem('mc.theme')); } catch { return DEFAULT; } }
   function save(n) { try { localStorage.setItem('mc.theme', norm(n)); } catch {} }
@@ -29,10 +33,20 @@
       '--dim': p.wdim, '--mute': p.wmute, '--warn': p.warn || '#ffb020', '--orange': p.orange || '#ff9f1c' };
     for (const k in set) s.setProperty(k, set[k]);
     const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', p.bg);
+    // private themes may add classes to <html> and their own stylesheet
+    const html = document.documentElement;
+    extraCls.forEach(c => html.classList.remove(c));
+    extraCls = String(p.cls || '').split(/\s+/).filter(Boolean);
+    extraCls.forEach(c => html.classList.add(c));
+    if (p.css && !document.getElementById('mcPrivCss')) {
+      const l = document.createElement('link'); l.id = 'mcPrivCss'; l.rel = 'stylesheet'; l.href = p.css;
+      document.head.appendChild(l);
+    }
     document.documentElement.dataset.theme = name;
     window.THEME = { name, ...p, bgRgb: rgbOf(p.bg) };
     return name;
   }
-  window.MCTheme = { list: Object.keys(THEMES), norm, get, save, apply, DEFAULT };
+  const label = n => (THEMES[n] && THEMES[n].label) || null;
+  window.MCTheme = { list: Object.keys(THEMES), norm, get, save, apply, label, DEFAULT };
   apply(get());   // as early as possible to avoid a green flash
 })();

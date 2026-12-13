@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.11.4 – 2026-12-13
+Collects all changes since 1.7.1 (1.8.0 – 1.11.4 were not published separately).
+
+**Two addresses per miner**
+- Enter LAN and Wi-Fi of the same device in the IP field, separated by a comma. Miner Control tries the address that answered last, then the other one – the miner stays online when the cable fails and Wi-Fi takes over.
+- The miner card shows the address in use ("2nd address" when it is the second one); "OPEN" links there.
+- LOG notes when a miner switches to its second address and back (no push).
+- Safety check: on the second address the same hostname must answer, otherwise it counts as not reachable.
+- Network scan treats both addresses as known.
+- Guide: new chapter 20.
+
+**Shares total survives restarts**
+- Overview tile "Shares": the total no longer drops when a miner restarts. AxeOS counts shares only since its last boot; Miner Control now keeps its own total per miner (also across dashboard restarts and while a miner is offline) and shows since when it counts. Large totals as K/M, exact number on hover.
+
+**Push messages**
+- The switch "new best difficulty / best share" could not be saved (it shared its id with the Best Share tile on the POOL page and was always stored as off). Fixed.
+- All push message types are on by default now, including best share; each can still be switched off. Existing installations get the best-share switch turned on once.
+
+**Display**
+- VR temperature -1 ("no reading") is no longer shown as -1.0 °C.
+- Status badges no longer wrap on narrow screens.
+
+**Custom themes**
+- Optional local themes: a folder `app/public/private/` (ignored by git) can add own themes with their own stylesheet. Without it nothing changes.
+- Status badge texts and page names now come from the translation file; the CSV export always uses the normal texts.
+
 ## 1.7.1 – 2026-11-11
 - POOL page: two new tiles "Pool Work" (accepted shares as sum of difficulty) and "Rejected" (share of rejected work in %, yellow from 2 %); pool tiles now 4 per row.
 - POOL page, worker table: shares are shown short with 2 decimals (K / M / G / T, exact number on hover); the best column is now "Best Diff" and shows only the best share ("ever" removed – it is the same until the pool finds a block).

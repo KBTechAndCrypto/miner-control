@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Miner Control</title>
+<script src="private/themes.js"></script>
 <script src="theme.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#020604">
@@ -78,7 +79,7 @@
   .m-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px}
   .m-name{font-size:17px;font-weight:bold}
   .m-meta{font-size:12px;color:var(--g-mute);margin-top:4px}
-  .m-state{font-size:11px;padding:3px 8px;border:1px solid var(--g);color:var(--g)}
+  .m-state{font-size:11px;padding:3px 8px;border:1px solid var(--g);color:var(--g);white-space:nowrap}
   .m-state.off{border-color:var(--bad);color:var(--bad)}
   .m-hash{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
   .m-hash .big{font-size:34px;font-weight:bold}
@@ -186,6 +187,7 @@
   .miner.warnbox{border-color:var(--warn)}
   .miner.offbox{border-color:var(--bad)}
   .miner.offbox .m-hash,.miner.offbox .grid4,.miner.offbox .bars{opacity:.35}
+  .pool .ping{color:var(--g-mute)}
   .alertline{font-size:11px;color:var(--warn);border:1px solid rgba(255,176,32,.5);padding:6px 8px;margin-bottom:10px}
   .alertline.bad{color:var(--bad);border-color:rgba(255,59,78,.5)}
   .log li.bad{color:var(--bad)}
@@ -253,6 +255,7 @@
   .ppanel{padding:14px 16px;margin-bottom:16px}
   .ppanel h2{margin:0 0 10px;font-size:14px}
   .stat .val.bad{color:var(--bad);text-shadow:0 0 8px rgba(255,59,78,.5)}
+  .warn-t{color:var(--warn)}
   .stat .val.warn{color:var(--warn);text-shadow:0 0 8px rgba(255,176,32,.5)}
   @media (max-width:760px){.gauge,.gscale{grid-template-columns:96px 1fr 70px}}
   @media (max-width:520px){.row2{grid-template-columns:1fr}.pages button{padding:6px 10px;font-size:12px}}
@@ -267,7 +270,7 @@
       <h1 class="glow">&gt;_ <span id="title">MINER CONTROL</span><span class="cursor"></span></h1>
       <span class="sub" data-i="brand.sub"></span>
     </div>
-    <nav class="pages" id="pages"><button data-p="miner">MINER</button><button data-p="pool">POOL</button><button data-p="log">LOG</button></nav>
+    <nav class="pages" id="pages"><button data-p="miner" data-i="pg.miner">MINER</button><button data-p="pool" data-i="pg.pool">POOL</button><button data-p="log" data-i="pg.log">LOG</button></nav>
     <div class="chips">
       <span class="chip"><span class="dot" id="dot"></span><span id="online">-</span></span>
       <span class="chip" id="poll">POLL: -</span>
@@ -451,7 +454,7 @@
     <label class="tog"><input type="checkbox" id="pWarn"> <span data-i="push.optWarn"></span></label>
     <label class="tog"><input type="checkbox" id="pOn"> <span data-i="push.optOn"></span></label>
     <label class="tog"><input type="checkbox" id="pPool"> <span data-i="push.optPool"></span></label>
-    <label class="tog"><input type="checkbox" id="pBest"> <span data-i="push.optBest"></span></label>
+    <label class="tog"><input type="checkbox" id="pBestOpt"> <span data-i="push.optBest"></span></label>
     <div class="row2"><span data-i="push.cooldown"></span><input id="pCd" type="number" min="0" max="1440"></div>
 
     <div class="label" style="margin-top:6px" data-i="cfg.display"></div>
@@ -475,12 +478,24 @@ range = lsGet('mc.range', '24h');
 // ---------- language (German / English) ----------
 // Browser choice is kept in localStorage; the first start uses the server language, then the browser language.
 let lang = I18N.normalise(lsGet('mc.lang', '')) || (/^de/i.test(navigator.language || '') ? 'de' : 'en');
-const t = (k, a) => I18N.tr(lang, k, a);
+// a private theme may bring its own words (shown on screen only; CSV and support export stay normal)
+const themeWords = () => {
+  const w = window.MC_PRIVATE && MC_PRIVATE.words; if (!w) return null;
+  const k = Object.keys(w).find(c => document.documentElement.classList.contains(c));   // keyed by <html> class
+  return k ? w[k] : null;
+};
+const fillWords = (s, a) => s.replace(/\{(\w+)\}/g, (m, k) => {
+  if (!a || a[k] === undefined || a[k] === null) return '';
+  if (k === 'err') { const e = I18N.tr(lang, 'err.' + a[k]); return e === 'err.' + a[k] ? String(a[k]) : e; }
+  return String(a[k]);
+});
+const t = (k, a) => { const w = themeWords(); return w && w[k] !== undefined ? fillWords(w[k], a) : I18N.tr(lang, k, a); };
 const LOC = () => I18N.locale(lang);
 // error codes from the server (TIMEOUT, ...) are translated when shown; other text is shown as is
 const errT = e => { const k = 'err.' + e; const v = t(k); return v === k ? e : v; };
 // events carry a translation key; old events (stored before the language switch existed) only have plain text
 const evText = e => e.k ? t(e.k, e.a) : String(e.text || '').replace(/^POOL: /, '');
+const evTextPlain = e => e.k ? I18N.tr(lang, e.k, e.a) : String(e.text || '').replace(/^POOL: /, '');
 function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i]').forEach(e => e.textContent = t(e.dataset.i));
@@ -547,13 +562,17 @@ function bar(name, val, max, txt, w, b) {
 function minerCard(m, idx) {
   const d = m.data, a = state.alerts;
   const color = COLORS[idx % COLORS.length];
+  const stKey = !m.online ? 'off' : d && d.paused ? 'paused' : d && !(d.hash > 0) ? 'nohash' : m.alerts.length ? 'warn' : 'online', stCls = stKey;
+  const meta = `${esc(m.addr || m.ip)}${m.addrAlt ? ` <span class="warn-t">(${t('miner.addr2')})</span>` : ''}${d ? ` · ${d.asicCount ? d.asicCount + '× ' : ''}${esc(d.asicModel)} · ${esc(d.version)}` : ''}`;
+  const mName = m.name;
   const head = `
     <div class="m-head">
-      <div><div class="m-name glow" onclick="toggleMiner('${esc(m.id)}')" title="${esc(t('tip.toggle'))}"><span style="color:${color}">■</span> ${esc(m.name)}</div>
-      <div class="m-meta">${esc(m.ip)}${d ? ` · ${d.asicCount ? d.asicCount + '× ' : ''}${esc(d.asicModel)} · ${esc(d.version)}` : ''}</div></div>
-      <span class="m-state ${m.online ? '' : 'off'}">● ${m.online ? (d && d.paused ? 'PAUSED' : 'ONLINE') : 'OFFLINE'}</span>
+      <div><div class="m-name glow" onclick="toggleMiner('${esc(m.id)}')" title="${esc(t('tip.toggle'))}"><span style="color:${color}">■</span> ${esc(mName)}</div>
+      <div class="m-meta">${meta}</div></div>
+      <span class="m-state ${stCls}">● ${esc(t('st.' + stKey))}</span>
     </div>`;
-  const open = `<a class="open" href="${/^https?:\/\//.test(m.ip) ? esc(m.ip) : 'http://' + esc(m.ip)}" target="_blank" rel="noopener">${t('miner.open')}</a>`;
+  const addr = m.addr || m.ip;
+  const open = `<a class="open" href="${/^https?:\/\//.test(addr) ? esc(addr) : 'http://' + esc(addr)}" target="_blank" rel="noopener">${t('miner.open')}</a>`;
   if (!d) {
     return `<article class="panel miner offbox">${head}
       <div class="alertline bad">${t('miner.noConn')}${m.lastError ? ': ' + esc(errT(m.lastError)) : ''}. ${t('miner.checkIp')}</div>
@@ -566,7 +585,7 @@ function minerCard(m, idx) {
   const tempsReal = d.temps.map((t, i) => bar(d.temps.length > 1 ? `ASIC ${i + 1}` : 'ASIC', t, 75, t.toFixed(1) + ' °C', a.asicTemp, a.asicTemp + 3)).join('');
   const vinMax = d.nominal ? d.nominal + 0.5 : 13;
   const fans = d.fans.map(f => `<div class="kv"><span class="label">${f.name}</span><b>${f.pct !== null ? Math.round(f.pct) : '-'} % <span class="badge">${esc(f.mode)}</span></b><span class="label">${f.rpm !== null ? Math.round(f.rpm) : '-'} rpm</span></div>`).join('');
-  const poolsReal = d.pools.map(p => `<div class="pool"><span class="ph" title="${esc(p.host)}">${p.connected ? '' : '<span style="color:var(--bad)">✕ </span>'}${esc(p.host)}${p.fallback ? ' <span class="badge">fallback</span>' : ''}</span><span class="ps">${p.share !== null && p.share !== undefined ? Math.round(p.share) + ' %' : ''}</span><span>${p.accepted.toLocaleString(LOC())} / <span style="color:var(--warn)">${p.rejected.toLocaleString(LOC())}</span></span></div>`).join('');
+  const poolsReal = d.pools.map(p => `<div class="pool"><span class="ph" title="${esc(p.host)}">${p.connected ? '' : '<span style="color:var(--bad)">✕ </span>'}${esc(p.host)}${p.fallback ? ' <span class="badge">fallback</span>' : ''}${p.ping > 0 ? ` <span class="ping">· ${Math.round(p.ping)} ms</span>` : ''}</span><span class="ps">${p.share !== null && p.share !== undefined ? Math.round(p.share) + ' %' : ''}</span><span>${p.accepted.toLocaleString(LOC())} / <span style="color:var(--warn)">${p.rejected.toLocaleString(LOC())}</span></span></div>`).join('');
   // placeholder rows keep sections aligned with the miner that has the most ASICs / pools
   const padRows = (k, html) => Array.from({ length: Math.max(0, k) }, () => html).join('');
   const temps = tempsReal + padRows(layout.temps - d.temps.length, `<div class="phrow">${bar('&nbsp;', 0, 1, '&nbsp;', 9, 9)}</div>`);
@@ -612,24 +631,30 @@ function minerCard(m, idx) {
     </article>`;
 }
 
+
 function render() {
   const s = state; if (!s) return;
   $('title').textContent = s.title;
   document.title = s.title;
   $('poll').textContent = `POLL: ${s.pollSeconds} s`;
   applyPoolAvail(s.pool);
-  const on = s.miners.filter(m => m.online).length;
-  $('online').textContent = `${on}/${s.miners.length} ONLINE`;
-  $('dot').style.background = on === s.miners.length ? 'var(--g)' : 'var(--bad)';
+  const devs = s.miners;
+  const on = devs.filter(m => m.online).length;
+  $('online').textContent = `${on}/${devs.length} ONLINE`;
+  $('dot').style.background = on === devs.length ? 'var(--g)' : 'var(--bad)';
 
-  let tot = 0, exp = 0, pow = 0, acc = 0, rej = 0, best = null, bestName = '', blocks = 0, lastBlk = 0, hasBlk = false;
-  for (const m of s.miners) {
+  let tot = 0, exp = 0, pow = 0, acc = 0, rej = 0, since = 0, best = null, bestName = '', blocks = 0, lastBlk = 0, hasBlk = false;
+  for (const m of devs) {
     const d = m.data; if (!d) continue;
     if (d.best !== null && (best === null || d.best > best)) { best = d.best; bestName = m.name; }
     if (d.blocksTotal !== null) { blocks += d.blocksTotal; hasBlk = true; }
     if (d.lastBlockTime) lastBlk = Math.max(lastBlk, d.lastBlockTime * 1000);
+    // shares: the total kept by the server survives miner restarts (and counts offline miners too);
+    // without it, the miner's own counters since its last boot
+    if (m.shares) { acc += m.shares.acc; rej += m.shares.rej; if (!since || m.shares.since < since) since = m.shares.since; }
+    else if (m.online) { acc += d.accepted; rej += d.rejected; }
     if (!m.online) continue;
-    tot += d.hash || 0; exp += d.expected || 0; pow += d.power || 0; acc += d.accepted; rej += d.rejected;
+    tot += d.hash || 0; exp += d.expected || 0; pow += d.power || 0;
   }
   $('sTot').innerHTML = `${fmtTH(tot)} <small>TH/s</small>`;
   $('chartNow').textContent = chartOpen ? '' : t('stat.now', { v: fmtTH(tot) });
@@ -645,8 +670,11 @@ function render() {
   $('sBestHint').textContent = best !== null ? `all-time · ${bestName}` : 'all-time';
   $('sBlk').innerHTML = hasBlk ? `${blocks} <small>⛏</small>` : '-';
   $('sBlkHint').textContent = lastBlk ? `Last ${fmtDate(lastBlk)}` : t('stat.noBlock');
-  $('sSh').innerHTML = acc >= 1e4 ? `${(acc / 1000).toFixed(1)} <small>K</small>` : String(acc);
-  $('sShHint').textContent = acc + rej ? `${rej} rejected · ${(rej / (acc + rej) * 100).toFixed(2)} %` : t('stat.sharesHint');
+  $('sSh').innerHTML = acc >= 1e6 ? `${(acc / 1e6).toFixed(2)} <small>M</small>` : acc >= 1e4 ? `${(acc / 1000).toFixed(1)} <small>K</small>` : String(acc);
+  $('sSh').title = acc.toLocaleString(LOC());
+  $('sShHint').textContent = acc + rej
+    ? `${rej.toLocaleString(LOC())} rejected · ${(rej / (acc + rej) * 100).toFixed(2)} %${since ? ' · ' + t('stat.since', { d: fmtDate(since) }) : ''}`
+    : t('stat.sharesHint');
 
   layout = { temps: 0, pools: 0 };
   for (const m of s.miners) if (m.data) {
@@ -951,7 +979,7 @@ function renderScan(j) {
   const box = $('scanBox');
   scanFound = j.found;
   // miners that are typed into the dialog but not saved yet count as known as well
-  const typed = new Set([...document.querySelectorAll('#cfgMiners .mi')].map(i => hostOnly(i.value)));
+  const typed = new Set([...document.querySelectorAll('#cfgMiners .mi')].flatMap(i => i.value.split(/[,;\s]+/).filter(Boolean).map(hostOnly)));
   const range = j.ranges.join(', ');
   if (!j.found.length) { box.textContent = t('scan.none', { range }); return; }
   box.innerHTML = `<div style="margin-bottom:6px">${esc(t('scan.done', { n: j.found.length, s: (j.ms / 1000).toFixed(1), range }))}</div>` +
@@ -990,11 +1018,11 @@ async function openCfg() {
   $('aOff').value = cfgData.alerts.offlineMin; $('aVin').value = cfgData.alerts.minVinPct;
   $('cKwh').value = (cfgData.cost && cfgData.cost.kwh) || 0; $('cCur').value = (cfgData.cost && cfgData.cost.currency) || 'EUR';
   $('cRain').checked = lsGet('mc.rain', '1') === '1';
-  $('cTheme').innerHTML = MCTheme.list.map(n => `<option value="${n}">${esc(t('theme.' + n))}</option>`).join('');
+  $('cTheme').innerHTML = MCTheme.list.map(n => `<option value="${n}">${esc(MCTheme.label(n) || t('theme.' + n))}</option>`).join('');
   $('cTheme').value = MCTheme.get();
   const pp = cfgData.push || {};
   $('pBlock').checked = pp.block !== false; $('pOff').checked = pp.offline !== false; $('pWarn').checked = pp.warn !== false;
-  $('pOn').checked = pp.online !== false; $('pPool').checked = pp.pool !== false; $('pBest').checked = !!pp.best;
+  $('pOn').checked = pp.online !== false; $('pPool').checked = pp.pool !== false; $('pBestOpt').checked = pp.best !== false;
   $('pCd').value = pp.cooldownMin ?? 15;
   pushRefresh();
   $('cHide').value = (cfgData.pool && cfgData.pool.hideDays !== undefined) ? cfgData.pool.hideDays : 7;
@@ -1009,7 +1037,7 @@ async function saveCfg() {
     alerts: { asicTemp: +$('aAsic').value, vrTemp: +$('aVr').value, hashPct: +$('aHash').value, offlineMin: +$('aOff').value, minVinPct: +$('aVin').value },
     cost: { kwh: +$('cKwh').value || 0, currency: $('cCur').value },
     pool: { hideDays: +$('cHide').value },
-    push: { block: $('pBlock').checked, offline: $('pOff').checked, warn: $('pWarn').checked, online: $('pOn').checked, pool: $('pPool').checked, best: $('pBest').checked, cooldownMin: +$('pCd').value },
+    push: { block: $('pBlock').checked, offline: $('pOff').checked, warn: $('pWarn').checked, online: $('pOn').checked, pool: $('pPool').checked, best: $('pBestOpt').checked, cooldownMin: +$('pCd').value },
     miners
   };
   lsSet('mc.rain', $('cRain').checked ? '1' : '0'); rainOn();
@@ -1075,13 +1103,17 @@ async function testPush() {
 // ---------- colour theme (per device) ----------
 function setTheme(n) {
   MCTheme.save(n); MCTheme.apply(n);
-  // SVG charts and the rain take the colour when drawn, so redraw what is visible
-  if (page === 'pool') { renderPool(); drawPoolChart(); } else { render(); drawChart(); }
+  themeRedraw();
+}
+// SVG charts and the rain take the colour when drawn; a private theme may also change words
+function themeRedraw() {
+  applyLang();
+  if (page === 'pool') { renderPool(); drawPoolChart(); } else if (page === 'log') renderLog(); else { render(); drawChart(); }
 }
 // live preview while the settings dialog is open
-$('cTheme').addEventListener('change', e => MCTheme.apply(e.target.value));
+$('cTheme').addEventListener('change', e => { MCTheme.apply(e.target.value); themeRedraw(); });
 // closed without saving (✕ / Esc): back to the saved colour
-$('cfg').addEventListener('close', () => MCTheme.apply(MCTheme.get()));
+$('cfg').addEventListener('close', () => { if (document.documentElement.dataset.theme !== MCTheme.get()) { MCTheme.apply(MCTheme.get()); themeRedraw(); } });
 
 // ---------- matrix rain ----------
 const c = $('rain'), ctx = c.getContext('2d');
@@ -1250,7 +1282,7 @@ $('lgHour').onclick = () => { lg.from = lg.to = 0; loadLog(); };
 $('lgCsv').onclick = () => {
   const q = s => '"' + String(s).replace(/"/g, '""') + '"';
   const rows = [['time', 'miner', 'level', 'message'].map(q).join(';')]
-    .concat(lg.events.map(e => [new Date(e.t).toLocaleString(LOC()), e.src === 'pool' ? 'Pool' : e.miner || '', e.level, evText(e)].map(q).join(';')));
+    .concat(lg.events.map(e => [new Date(e.t).toLocaleString(LOC()), e.src === 'pool' ? 'Pool' : e.miner || '', e.level, evTextPlain(e)].map(q).join(';')));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
   a.download = `miner-control-log-${new Date().toISOString().slice(0, 10)}.csv`;
