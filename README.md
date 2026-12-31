@@ -17,6 +17,11 @@ Matrix-green look, German and English, installable as a phone app with push noti
 - **Alerts** for temperature, low hashrate, offline, low input voltage, overheat and stalled fans, with adjustable limits and an event log.
 - **Availability per miner**: uptime % for 24 h / 7 / 30 days, outages (offline or not hashing), longest outage and restarts – with a 2-minute grace after a restart.
 - **LOG page**: all events of the last 30 days, filter by miner, kind and period, an hour-by-hour overview grid (click an hour to see what happened) and CSV download.
+- **COOLING page**: timed test runs to compare cooling setups, with stability check, comparison table, chart and export.
+- **DIAGNOSIS page**: every ASIC with its domains, records by itself when one fails (AxeOS with `hashrateMonitor`).
+- **Pool connections**: which miner is on which pool, with ping and "connected for".
+- **Works with Pool Control** (separate, optional program, not published yet): shows the real pool behind it.
+- **Restart reason** in the LOG, with a filter for panic resets.
 - **Support export**: one English text report for a support ticket – firmware, board, availability, restarts, hour map and log of the selected period – with IP and pool addresses removed on request.
 - **Push notifications** to your phone: block found, new best difficulty, miner offline / back online, warnings, ckpool or node down.
 - **POOL page** for your own **ckpool** (solo): pool hashrate, workers, best share vs. block, block chance, current reward, node status. The page only appears when a ckpool is found.
@@ -44,6 +49,30 @@ Matrix-green look, German and English, installable as a phone app with push noti
 **LOG page** – hour grid and all entries of the last 30 days
 
 ![LOG page](docs/images/log.png)
+
+**COOLING page** – compare cooling setups with timed test runs (demo data)
+
+![Cooling page](docs/images/cooling.png)
+
+Curves and temperatures of a real test: front open, without grille, with grille, with honeycomb grille
+
+![Real cooling test](docs/images/cooling-test.png)
+
+**DIAGNOSIS page** – every ASIC with its domains, live from a LuckyAxe B401
+
+![Diagnosis page, live](docs/images/diagnosis-live.png)
+
+A saved recording of a failed domain (demo data)
+
+![Diagnosis page, recording](docs/images/diagnosis.png)
+
+**Pool connections**
+
+![Pool connections](docs/images/pool-connections.png)
+
+The real pools behind Pool Control (separate, optional program, not published yet)
+
+![Pools via Pool Control](docs/images/pool-control.png)
 
 **Colour themes**: green, amber, cyan, purple
 
