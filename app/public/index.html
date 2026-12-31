@@ -102,6 +102,8 @@
   .pool{display:grid;grid-template-columns:1fr auto auto;gap:12px;font-size:13px;align-items:center}
   .pool .ph{color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .pool .ps{color:var(--g-dim)}
+  .pvia{display:block;font-size:11.5px;color:var(--g-mute);overflow:hidden;text-overflow:ellipsis}
+  .foot-btns{flex-wrap:wrap;justify-content:flex-end}
   .m-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
   .m-foot .small{font-size:12.5px;line-height:1.5;color:var(--g-mute)}
   a.open{color:var(--bg);background:var(--g);text-decoration:none;font-size:12px;font-weight:bold;
@@ -208,6 +210,29 @@
   .m-head .m-name{cursor:pointer}
   .chart-head h2{cursor:pointer;user-select:none}
   .chart.closed .chartwrap{display:none}
+  /* pool connections panel */
+  .chart.closed .pltable{display:none}
+  .pltable{width:100%;border-collapse:collapse;font-size:13px;margin-top:4px}
+  .pltable th{text-align:left;font-size:11px;letter-spacing:.08em;color:var(--g-dim);font-weight:normal;padding:4px 8px;border-bottom:1px solid var(--line)}
+  .pltable td{padding:6px 8px;border-bottom:1px dashed var(--line);vertical-align:middle}
+  .pltable tr:last-child td{border-bottom:0}
+  .pltable .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .pltable .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--g);box-shadow:0 0 6px var(--g);margin-right:8px}
+  .pltable .dot.fb{background:var(--warn);box-shadow:0 0 6px var(--warn)}
+  .pltable .dot.off{background:var(--bad);box-shadow:none}
+  .pltable tr.off td{color:var(--g-mute)}
+  .pltable .host{word-break:break-all}
+  .pltable .sub{display:block;font-size:11px;color:var(--g-mute)}
+  .pltable .badge{white-space:nowrap;word-break:normal}
+  /* phone: name, ping and shares in the first line, the pool below */
+  @media (max-width:760px){
+    .pltable,.pltable tbody{display:block}
+    .pltable tr:first-child,.pltable .c-since,.pltable .c-share{display:none}
+    .pltable tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:3px 14px;padding:8px 2px;border-bottom:1px dashed var(--line)}
+    .pltable tr:last-child{border-bottom:0}
+    .pltable td{border:0;padding:0}
+    .pltable td:nth-child(2){grid-column:1/-1;grid-row:2;padding-left:16px;font-size:12px;color:var(--g-dim)}
+  }
   .chart.closed .chart-head{margin-bottom:0}
   .chart .caret{display:inline-block;width:14px;color:var(--g-dim)}
   .chart .now{font-size:12px;color:var(--g-dim);margin-left:10px;font-weight:normal}
@@ -223,6 +248,84 @@
   .pages button{background:transparent;border:1px solid var(--line);color:var(--g-dim);font-family:var(--font);font-size:13px;font-weight:bold;letter-spacing:2px;padding:7px 16px;cursor:pointer}
   .pages button:hover{color:var(--g);border-color:var(--g)}
   .pages button.on{color:var(--bg);background:var(--g);border-color:var(--g);box-shadow:0 0 14px rgba(var(--g-rgb),.5)}
+  /* diagnosis page */
+  .dghead{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
+  .dghead h2{margin:0}
+  .dghead label,.dgrec label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--g-mute)}
+  .dghead select,.dgrec select{min-width:190px}
+  .dgfind{font-size:14px;border:1px solid var(--line);color:var(--g);padding:10px 12px;margin-top:12px}
+  .dgfind.bad{border-color:var(--bad);color:var(--bad)} .dgfind.warn{border-color:var(--warn);color:var(--warn)}
+  .dgfind small{display:block;color:var(--g-dim);font-size:12.5px;margin-top:4px;line-height:1.45}
+  .dgview{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:12px;font-size:13px}
+  .dgview input{flex:1;min-width:200px;padding:0;accent-color:var(--g)}
+  .dgasics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:12px;margin-bottom:16px}
+  .dgasics.one{grid-template-columns:minmax(0,420px)}
+  .dgasic{padding:14px}.dgasic.bad{border-color:var(--bad)}
+  .dgasic .top{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:bold}
+  .dgasic .top span:last-child{font-size:12px;font-weight:normal;color:var(--g-dim)}
+  .dgasic.bad .top span:last-child{color:var(--bad)}
+  .dgasic .big{font-size:26px;font-weight:bold;margin:8px 0 10px}.dgasic .big small{font-size:13px;font-weight:normal;color:var(--g-dim)}
+  .dgdoms{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+  .dgdom{border:1px solid var(--line);background:rgba(var(--g-rgb),.10);text-align:center;padding:6px 0;font-size:14px;font-weight:bold}
+  .dgdom span{display:block;font-size:11px;color:var(--g-dim);font-weight:normal}
+  .dgdom.bad{border-color:var(--bad);background:rgba(255,59,78,.16);color:var(--bad)}.dgdom.bad span{color:var(--bad)}
+  .dgerr{font-size:12.5px;color:var(--g-dim);margin:10px 0 6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.dgerr b{color:var(--txt)}
+  .dgsp{position:relative;height:56px;cursor:crosshair;touch-action:pan-y}
+  .dgsp svg{width:100%;height:56px;display:block}
+  .dgvals{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}
+  .dgvals .kv b small{font-size:12px;font-weight:normal;color:var(--g-dim)}
+  .dgvals .label{letter-spacing:.3px}
+  .dgvals .rg{font-size:11px;color:var(--g-mute);display:block;margin:2px 0 4px}
+  .dgvals .dgsp,.dgvals .dgsp svg{height:40px}
+  .dgax{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:var(--g-mute);margin-top:8px}
+  .dgrec{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+  .dgrec .st{flex:1;min-width:230px;font-size:13px;line-height:1.5;color:var(--g-dim)}.dgrec .st b{color:var(--txt)}
+  .rdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--bad);margin-right:7px;animation:pulse 1.4s infinite}
+  .btn.stop{background:var(--bad);color:#fff;box-shadow:none}
+  .dglist{width:100%;border-collapse:collapse;font-size:13px}
+  .dglist th{text-align:left;font-weight:normal;font-size:11px;color:var(--g-dim);padding:4px 8px;border-bottom:1px solid var(--line)}
+  .dglist td{padding:8px;border-bottom:1px dashed var(--line)}.dglist .a{text-align:right;white-space:nowrap}
+  .dglist tr:last-child td{border:0}.dglist tr.on td{background:rgba(var(--g-rgb),.08)}
+  .dglist .sub{display:block;font-size:11px;color:var(--g-mute)}
+  @media (max-width:760px){
+    .dghead label,.dgrec label,.dgrec .btn{width:100%}
+    .dgvals{grid-template-columns:1fr 1fr;gap:8px}.dgvals .label{letter-spacing:0;font-size:11px}
+    .dglist,.dglist tbody{display:block}.dglist tr.h{display:none}
+    .dglist tr{display:grid;grid-template-columns:1fr auto;gap:3px 10px;padding:8px 0;border-bottom:1px dashed var(--line)}
+    .dglist td{border:0;padding:0}.dglist td:nth-child(3){grid-column:1/-1;grid-row:2}.dglist .a{grid-column:1/-1;text-align:left;white-space:normal}
+  }
+  /* cooling test page */
+  .clform{display:grid;grid-template-columns:2fr repeat(3,1fr) auto;gap:12px;align-items:end;margin-top:12px}
+  .clform label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--g-mute)}
+  .clform input{font-size:14px;padding:8px}
+  .clrun{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;margin-top:12px}
+  .clrun .cnt{font-size:44px;font-weight:bold;font-variant-numeric:tabular-nums;line-height:1}
+  .clrun .inf{flex:1;min-width:220px;font-size:13px;line-height:1.55;color:var(--g-dim)}.clrun .inf b{color:var(--txt);font-size:15px}
+  .clrun .btns{display:flex;flex-wrap:wrap;gap:8px}
+  .clbar{height:10px;border:1px solid var(--line);position:relative;margin-top:12px;background:rgba(0,0,0,.4)}
+  .clbar i{position:absolute;inset:0 auto 0 0;background:var(--g)}
+  .clbar u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--txt)}
+  .clnow{margin-top:12px;display:grid;gap:12px}
+  .clnow .dgvals .kv b.t-none{color:var(--g-mute);font-size:13px}
+  .clnow .dgvals{grid-template-columns:repeat(auto-fit,minmax(128px,1fr))}
+  .clside{font-size:12px;color:var(--g-dim);letter-spacing:1.2px;margin-bottom:6px}
+  .clchart{position:relative;margin-top:10px}
+  .clchart svg{width:100%;height:260px;display:block;touch-action:pan-y}
+  .cltip{position:absolute;top:8px;pointer-events:none;background:var(--dlg);border:1px solid var(--line-hi);padding:8px 10px;font-size:12px;line-height:1.5;color:var(--txt);max-width:260px;z-index:2}
+  .cltip i,.clleg i{display:inline-block;width:14px;height:0;border-top:3px solid;margin-right:7px;vertical-align:middle}
+  .clleg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--txt)}
+  .cltab{border-collapse:collapse;font-size:13px}
+  .cltab th,.cltab td{padding:7px 12px;border-bottom:1px dashed rgba(var(--line-rgb),.7);text-align:right;vertical-align:top;white-space:nowrap}
+  .cltab th{font-weight:normal;color:var(--txt);border-bottom:1px solid var(--line);white-space:normal;overflow-wrap:anywhere;min-width:130px;max-width:210px}
+  .cltab th small,.cltab td small{display:block;font-size:11px;color:var(--g-mute);font-weight:normal}
+  .cltab td:first-child,.cltab th:first-child{text-align:left;color:var(--g-dim);position:sticky;left:0;background:var(--dlg);z-index:1;white-space:normal;min-width:120px}
+  .cltab td b{font-size:14px}.cltab .df{display:block;font-size:12px;color:var(--txt)}
+  .cltab .df.up{color:var(--warn)}.cltab .df.dn{color:var(--g)}
+  .cltab tr.sd td{color:var(--g);font-weight:bold;border-bottom:1px solid var(--line);padding-top:14px}
+  .cltab .nod{color:var(--g-mute)}.cltab .badt,.dglist .badt{color:var(--bad)}.cltab .wrnt,.dglist .wrnt{color:var(--warn)}
+  .clfoot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+  @media (max-width:760px){.clform{grid-template-columns:1fr 1fr}.clform label:first-child,.clform .btn{grid-column:1/-1}.clrun .btns,.clrun .btns button{width:100%}
+    .cltab th,.cltab td{padding:6px 8px}.cltab th{min-width:104px}.cltab td:first-child,.cltab th:first-child{min-width:92px;max-width:104px}}
   [hidden]{display:none!important}
   select{background:#000;border:1px solid var(--line);color:var(--g);font-family:var(--font);padding:6px 8px;font-size:12px;width:100%}
   select:focus{outline:none;border-color:var(--g)}
@@ -258,7 +361,7 @@
   .warn-t{color:var(--warn)}
   .stat .val.warn{color:var(--warn);text-shadow:0 0 8px rgba(255,176,32,.5)}
   @media (max-width:760px){.gauge,.gscale{grid-template-columns:96px 1fr 70px}}
-  @media (max-width:520px){.row2{grid-template-columns:1fr}.pages button{padding:6px 10px;font-size:12px}}
+  @media (max-width:520px){.row2{grid-template-columns:1fr}.pages{flex-wrap:wrap}.pages button{padding:6px 8px;font-size:12px;letter-spacing:1px}}
 </style>
 </head>
 <body>
@@ -270,7 +373,7 @@
       <h1 class="glow">&gt;_ <span id="title">MINER CONTROL</span><span class="cursor"></span></h1>
       <span class="sub" data-i="brand.sub"></span>
     </div>
-    <nav class="pages" id="pages"><button data-p="miner" data-i="pg.miner">MINER</button><button data-p="pool" data-i="pg.pool">POOL</button><button data-p="log" data-i="pg.log">LOG</button></nav>
+    <nav class="pages" id="pages"><button data-p="miner" data-i="pg.miner">MINER</button><button data-p="pool" data-i="pg.pool">POOL</button><button data-p="log" data-i="pg.log">LOG</button><button data-p="diag" data-i="pg.diag" hidden>DIAGNOSE</button><button data-p="cool" data-i="pg.cool" hidden>KÜHLTEST</button></nav>
     <div class="chips">
       <span class="chip"><span class="dot" id="dot"></span><span id="online">-</span></span>
       <span class="chip" id="poll">POLL: -</span>
@@ -299,6 +402,12 @@
       </div>
     </div>
     <div class="chartwrap"><svg id="chart" style="width:100%;height:230px;display:block"></svg><div class="chartmsg" id="chartmsg"></div></div>
+  </section>
+  <section class="panel chart" id="plbox" style="display:none">
+    <div class="chart-head">
+      <h2 class="glow" onclick="togglePools()" data-it="tip.toggle"><span class="caret" id="plCaret">▾</span>⛓ <span data-i="pl.title">Pool connections</span><span class="now" id="plNow"></span></h2>
+    </div>
+    <table class="pltable" id="pltable"></table>
   </section>
 
   <section class="miners" id="miners"></section>
@@ -397,6 +506,54 @@
     <ul class="lglist" id="lgList"></ul>
   </section>
   </div>
+  <div id="pageDiag" hidden>
+  <section class="panel ppanel">
+    <div class="dghead"><h2 class="glow" id="dgTitle"></h2><label><span data-i="lg.miner"></span><select id="dgMiner"></select></label></div>
+    <div id="dgFind"></div>
+    <div class="dgview" id="dgView" hidden><span id="dgAt"></span><input type="range" id="dgPos" min="0" step="1"><button class="tgl" id="dgFault" data-i="dg.toFault"></button><button class="tgl" id="dgLive" data-i="dg.live"></button></div>
+  </section>
+  <section class="dgasics" id="dgAsics"></section>
+  <section class="panel ppanel"><h2 class="glow" id="dgValT"></h2><div class="dgvals" id="dgVals"></div><div class="dgax" id="dgAx"></div></section>
+  <section class="panel ppanel">
+    <h2 class="glow" data-i="dg.rec"></h2>
+    <div class="dgrec">
+      <label><span data-i="dg.stopAfter"></span><select id="dgHours"></select></label>
+      <button class="btn" id="dgGo"></button><div class="st" id="dgSt"></div>
+    </div>
+    <div class="note" data-i="dg.note"></div>
+  </section>
+  <section class="panel ppanel"><h2 class="glow" data-i="dg.list"></h2><table class="dglist" id="dgList"></table></section>
+  </div>
+  <div id="pageCool" hidden>
+  <section class="panel ppanel">
+    <div class="dghead"><h2 class="glow" data-i="cool.title"></h2><label><span data-i="lg.miner"></span><select id="clMiner"></select></label></div>
+    <div id="clHot"></div>
+    <div class="clform" id="clForm" hidden>
+      <label><span data-i="cool.name"></span><input id="clName" maxlength="60" list="clNames" data-ip="cool.namePh" autocomplete="off"><datalist id="clNames"></datalist></label>
+      <label><span data-i="cool.room"></span><input id="clRoom" inputmode="decimal" maxlength="6" autocomplete="off"></label>
+      <label><span data-i="cool.testMin"></span><input id="clTest" type="number" min="2" max="240"></label>
+      <label><span data-i="cool.evalMin"></span><input id="clEval" type="number" min="1" max="240"></label>
+      <button class="btn" id="clGo">▶ <span data-i="cool.start"></span></button>
+    </div>
+    <div class="note warn-t" id="clMsg" hidden></div>
+    <div id="clRun"></div>
+    <div class="clnow" id="clNow"></div>
+    <div class="note" data-i="cool.note"></div>
+  </section>
+  <section class="panel ppanel" id="clChartBox">
+    <div class="chart-head"><h2 class="glow" style="cursor:default" data-i="cool.chart"></h2><div class="tabs" id="clTabs"></div></div>
+    <div class="clleg" id="clLeg"></div>
+    <div id="clCharts"></div>
+    <div class="note" data-i="cool.chartNote"></div>
+  </section>
+  <section class="panel ppanel" id="clCmpBox">
+    <h2 class="glow" data-i="cool.cmp"></h2>
+    <div class="tablewrap"><table class="cltab" id="clCmp"></table></div>
+    <div class="note" id="clCmpNote"></div>
+    <div class="clfoot"><button class="btn" data-x="zip" id="clZip">⬇ <span data-x="zip" data-i="cool.expAll"></span></button><button class="tgl" data-x="de">⬇ EXPORT .MD DEUTSCH</button><button class="tgl" data-x="en">⬇ EXPORT .MD ENGLISH</button><span class="note" style="margin:0" data-i="cool.expNote"></span></div>
+  </section>
+  <section class="panel ppanel"><h2 class="glow" data-i="cool.list"></h2><table class="dglist" id="clList"></table></section>
+  </div>
 </div>
 
 <dialog id="sup" class="supdlg">
@@ -445,6 +602,10 @@
     <div class="label" style="margin-top:6px">Pool</div>
     <div class="note" id="poolHint" style="margin-bottom:6px"></div>
     <div class="row2"><span data-i="cfg.hide"></span><input id="cHide" type="number" min="0" max="365"></div>
+
+    <div class="label" style="margin-top:6px">Pool Control</div>
+    <div class="note" id="pcHint" style="margin-bottom:6px"></div>
+    <div class="row2"><span data-i="pc.addr"></span><input id="cPc" maxlength="200" placeholder="192.168.1.10:18091"></div>
 
     <div class="label" style="margin-top:6px" data-i="cfg.push"></div>
     <div class="row2"><span id="pushState">-</span><span style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap"><button class="x" id="pushBtn" style="color:var(--g)" onclick="togglePush()"></button><button class="x" onclick="testPush()" data-i="push.test"></button></span></div>
@@ -503,6 +664,8 @@ function applyLang() {
   renderPoolHint();
   renderUptime();
   if (typeof lgFillSelects === 'function' && $('pageLog') && !$('pageLog').hidden) { lgFillSelects(); renderLog(); }
+  if (typeof renderDiag === 'function' && $('pageDiag') && !$('pageDiag').hidden) renderDiag();
+  if (typeof renderCool === 'function' && $('pageCool') && !$('pageCool').hidden) renderCool();
   document.querySelectorAll('[data-ip]').forEach(e => e.placeholder = t(e.dataset.ip));
   document.querySelectorAll('#cfgMiners .mn').forEach(e => e.placeholder = t('row.name'));
   document.querySelectorAll('#cfgMiners .mi').forEach(e => e.placeholder = t('row.ip'));
@@ -572,7 +735,8 @@ function minerCard(m, idx) {
       <span class="m-state ${stCls}">● ${esc(t('st.' + stKey))}</span>
     </div>`;
   const addr = m.addr || m.ip;
-  const open = `<a class="open" href="${/^https?:\/\//.test(addr) ? esc(addr) : 'http://' + esc(addr)}" target="_blank" rel="noopener">${t('miner.open')}</a>`;
+  const openMiner = `<a class="open" href="${/^https?:\/\//.test(addr) ? esc(addr) : 'http://' + esc(addr)}" target="_blank" rel="noopener">${t('miner.open')}</a>`;
+  const open = pcLink(d) + openMiner;
   if (!d) {
     return `<article class="panel miner offbox">${head}
       <div class="alertline bad">${t('miner.noConn')}${m.lastError ? ': ' + esc(errT(m.lastError)) : ''}. ${t('miner.checkIp')}</div>
@@ -585,7 +749,7 @@ function minerCard(m, idx) {
   const tempsReal = d.temps.map((t, i) => bar(d.temps.length > 1 ? `ASIC ${i + 1}` : 'ASIC', t, 75, t.toFixed(1) + ' °C', a.asicTemp, a.asicTemp + 3)).join('');
   const vinMax = d.nominal ? d.nominal + 0.5 : 13;
   const fans = d.fans.map(f => `<div class="kv"><span class="label">${f.name}</span><b>${f.pct !== null ? Math.round(f.pct) : '-'} % <span class="badge">${esc(f.mode)}</span></b><span class="label">${f.rpm !== null ? Math.round(f.rpm) : '-'} rpm</span></div>`).join('');
-  const poolsReal = d.pools.map(p => `<div class="pool"><span class="ph" title="${esc(p.host)}">${p.connected ? '' : '<span style="color:var(--bad)">✕ </span>'}${esc(p.host)}${p.fallback ? ' <span class="badge">fallback</span>' : ''}${p.ping > 0 ? ` <span class="ping">· ${Math.round(p.ping)} ms</span>` : ''}</span><span class="ps">${p.share !== null && p.share !== undefined ? Math.round(p.share) + ' %' : ''}</span><span>${p.accepted.toLocaleString(LOC())} / <span style="color:var(--warn)">${p.rejected.toLocaleString(LOC())}</span></span></div>`).join('');
+  const poolsReal = d.pools.map(p => `<div class="pool"><span class="ph" title="${esc(poolTip(p))}">${p.connected ? '' : '<span style="color:var(--bad)">✕ </span>'}${esc(poolName(p))}${p.fallback ? ' <span class="badge">fallback</span>' : ''}${p.tag ? ` <span class="badge">${esc(p.tag)}</span>` : ''}${poolPing(p) > 0 ? ` <span class="ping">· ${Math.round(poolPing(p))} ms</span>` : ''}${poolVia(p)}</span><span class="ps">${p.share !== null && p.share !== undefined ? Math.round(p.share) + ' %' : ''}</span><span>${p.accepted.toLocaleString(LOC())} / <span style="color:var(--warn)">${p.rejected.toLocaleString(LOC())}</span></span></div>`).join('');
   // placeholder rows keep sections aligned with the miner that has the most ASICs / pools
   const padRows = (k, html) => Array.from({ length: Math.max(0, k) }, () => html).join('');
   const temps = tempsReal + padRows(layout.temps - d.temps.length, `<div class="phrow">${bar('&nbsp;', 0, 1, '&nbsp;', 9, 9)}</div>`);
@@ -625,6 +789,7 @@ function minerCard(m, idx) {
           <div class="kv"><span class="label">Best Diff</span><b>${fmtDiff(d.best)}</b><span class="label">Session ${fmtDiff(d.bestSession).replace(/<\/?small>/g, '')}</span></div>
         </div>
         <div class="pools"><div class="label">Pools · accepted / rejected</div>${pools}</div>
+        ${pcHashLine(d)}
       </div>` : ''}
       <div class="m-bottom">${alerts}<div class="m-foot"><span class="small">Best <b style="color:var(--g)">${fmtDiff(d.best).replace(/<\/?small>/g, '')}</b> · Session ${fmtDiff(d.bestSession).replace(/<\/?small>/g, '')}<br>Uptime ${fmtUptime(d.uptime)}</span>
         <span class="foot-btns"><button class="tgl" onclick="toggleMiner('${esc(m.id)}')">${isOpen ? t('miner.less') : t('miner.more')}</button>${open}</span></div></div>
@@ -632,8 +797,56 @@ function minerCard(m, idx) {
 }
 
 
+// ---------- the pool of a miner as shown on the page ----------
+// behind Pool Control (own proxy) the miner only knows the proxy: p.via holds the real pool
+const poolName = p => p.via ? p.via.name + (p.via.coin && !p.via.name.toUpperCase().split(/[^A-Z0-9]+/).includes(p.via.coin) ? ' · ' + p.via.coin : '') : p.host;
+const poolTip = p => p.via ? t('pc.viaPort', { host: p.via.host, port: p.via.port }) : p.host;
+const poolPing = p => (p.via && p.via.ping) || p.ping;
+const poolVia = p => p.via ? `<span class="pvia">${p.via.backup ? `<span style="color:var(--warn)">${t('pc.backup')}</span> · ` : ''}${esc(t('pc.via'))}</span>` : '';
+const pcLink = d => d && d.pcLink ?   /* d is null until a miner has answered once */ `<a class="tgl" style="text-decoration:none" href="${esc(d.pcLink)}" target="_blank" rel="noopener">POOL CONTROL ↗</a>` : '';
+const pcHashLine = d => d.pcHash ? `<div class="label">${t('pc.hash')}: <b>${t('pc.hashVal', { v: (d.pcHash.gh / 1000).toFixed(2), p: d.pcHash.pct, min: d.pcHash.min })}</b></div>` : '';
+
+// ---------- pool connections: one row per miner and pool ----------
+let plOpen = lsGet('mc.pools', '1') === '1';
+function togglePools() { plOpen = !plOpen; lsSet('mc.pools', plOpen ? '1' : '0'); renderPools(); }
+// short duration: "2 d 18 h", "3 h 12 m", "18 m"
+const fmtFor = ms => { const m = Math.max(0, Math.floor(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
+  return d ? `${d} d ${h} h` : h ? `${h} h ${m % 60} m` : `${m} m`; };
+function renderPools() {
+  const s = state, box = $('plbox'); if (!s) return;
+  const rows = [];
+  for (const m of s.miners) {
+    const d = m.data, pools = d && d.pools ? d.pools : [];
+    if (!m.online || !pools.length) { rows.push({ m, p: null }); continue; }
+    pools.forEach(p => rows.push({ m, p, dual: pools.length > 1 }));
+  }
+  box.style.display = rows.length ? '' : 'none';
+  box.classList.toggle('closed', !plOpen);
+  $('plCaret').textContent = plOpen ? '▾' : '▸';
+  const live = rows.filter(r => r.p && r.p.connected !== false);
+  const hosts = new Set(live.map(r => poolName(r.p).replace(/:\d+$/, '')));
+  $('plNow').textContent = t('pl.sum', { c: live.length, p: hosts.size });
+  if (!plOpen) return;
+  const now = Date.now();
+  $('pltable').innerHTML = `<tr><th>${t('pl.miner')}</th><th>Pool</th><th class="num c-share">${t('pl.share')}</th><th class="num">Ping</th><th class="num">Shares</th><th class="num c-since">${t('pl.since')}</th></tr>` +
+    rows.map(({ m, p, dual }) => {
+      const name = esc(m.name);
+      if (!p) return `<tr class="off"><td><span class="dot off"></span>${name}</td><td colspan="5">${t(m.online ? 'pl.nopool' : 'pl.offline')}</td></tr>`;
+      const off = p.connected === false;
+      const tags = `${p.fallback ? ' <span class="badge">fallback</span>' : ''}${p.tag ? ` <span class="badge">${esc(p.tag)}</span>` : ''}`;
+      return `<tr${off ? ' class="off"' : ''}>
+        <td><span class="dot${off ? ' off' : p.fallback || (p.via && p.via.backup) ? ' fb' : ''}"></span>${name}</td>
+        <td class="host" title="${esc(poolTip(p))}">${esc(poolName(p))}${tags}${poolVia(p)}</td>
+        <td class="num c-share">${dual && p.share !== null && p.share !== undefined ? Math.round(p.share) + ' %' : ''}</td>
+        <td class="num">${off ? '–' : poolPing(p) > 0 ? Math.round(poolPing(p)) + ' ms' : '-'}</td>
+        <td class="num">${(p.accepted || 0).toLocaleString(LOC())} <span style="color:var(--warn)">/ ${(p.rejected || 0).toLocaleString(LOC())}</span></td>
+        <td class="num c-since" title="${p.since ? esc(fmtEvt(p.since)) : ''}">${off ? t('pl.lost') : p.since ? fmtFor(now - p.since) : '-'}</td>
+      </tr>`;
+    }).join('');
+}
 function render() {
   const s = state; if (!s) return;
+  renderPools();
   $('title').textContent = s.title;
   document.title = s.title;
   $('poll').textContent = `POLL: ${s.pollSeconds} s`;
@@ -754,10 +967,10 @@ addEventListener('resize', drawChart);
 // ---------- pages ----------
 let page = lsGet('mc.page', 'miner');
 function setPage(p) {
-  page = p === 'pool' || p === 'log' ? p : 'miner'; lsSet('mc.page', page);
-  $('pageMiner').hidden = page !== 'miner'; $('pagePool').hidden = page !== 'pool'; $('pageLog').hidden = page !== 'log';
+  page = p === 'pool' || p === 'log' || p === 'diag' || p === 'cool' ? p : 'miner'; lsSet('mc.page', page);
+  $('pageMiner').hidden = page !== 'miner'; $('pagePool').hidden = page !== 'pool'; $('pageLog').hidden = page !== 'log'; $('pageDiag').hidden = page !== 'diag'; $('pageCool').hidden = page !== 'cool';
   document.querySelectorAll('#pages button').forEach(b => b.classList.toggle('on', b.dataset.p === page));
-  if (page === 'pool') { loadPool(); loadPoolHistory(); } else if (page === 'log') loadLog(); else { if (state) render(); drawChart(); }
+  if (page === 'pool') { loadPool(); loadPoolHistory(); } else if (page === 'log') loadLog(); else if (page === 'diag') loadDiag(); else if (page === 'cool') loadCool(); else { if (state) render(); drawChart(); }
 }
 document.querySelectorAll('#pages button').forEach(b => b.onclick = () => setPage(b.dataset.p));
 // no ckpool found: hide the POOL button and stay away from the pool page
@@ -951,6 +1164,10 @@ async function loadState() {
     if (!I18N.normalise(lsGet('mc.lang', '')) && I18N.normalise(s.lang) && s.lang !== lang) { lang = s.lang; applyLang(); }
     state = s; render();
     if (page === 'pool' && poolAvail.available) loadPool();
+    applyDiagAvail();
+    if (page === 'diag') loadDiag();
+    applyCoolAvail();
+    if (page === 'cool') loadCool();
     if (page === 'log' && changed) loadLog();   // first state: miner names for the filter
     if (changed) { clearInterval(stateTimer); stateTimer = setInterval(loadState, s.pollSeconds * 1000); }
   } catch {
@@ -1026,7 +1243,14 @@ async function openCfg() {
   $('pCd').value = pp.cooldownMin ?? 15;
   pushRefresh();
   $('cHide').value = (cfgData.pool && cfgData.pool.hideDays !== undefined) ? cfgData.pool.hideDays : 7;
+  $('cPc').value = (cfgData.poolControl && cfgData.poolControl.url) || '';
+  renderPcHint();
   $('cfg').showModal();
+}
+function renderPcHint() {
+  const st = (state && state.poolctl && state.poolctl.status) || 'none', el = $('pcHint');
+  el.textContent = t('pc.st.' + st);
+  el.style.color = st === 'ok' ? 'var(--g)' : st === 'auth' || st === 'format' ? 'var(--warn)' : 'var(--g-dim)';
 }
 async function saveCfg() {
   const miners = [...document.querySelectorAll('#cfgMiners .row')].map(r => ({
@@ -1037,6 +1261,7 @@ async function saveCfg() {
     alerts: { asicTemp: +$('aAsic').value, vrTemp: +$('aVr').value, hashPct: +$('aHash').value, offlineMin: +$('aOff').value, minVinPct: +$('aVin').value },
     cost: { kwh: +$('cKwh').value || 0, currency: $('cCur').value },
     pool: { hideDays: +$('cHide').value },
+    poolControl: { url: $('cPc').value.trim() },
     push: { block: $('pBlock').checked, offline: $('pOff').checked, warn: $('pWarn').checked, online: $('pOn').checked, pool: $('pPool').checked, best: $('pBestOpt').checked, cooldownMin: +$('pCd').value },
     miners
   };
@@ -1191,8 +1416,10 @@ function renderUptime() {
 }
 
 // ---------- log page: all events of the last 30 days, filters, hour map ----------
-var lg = { miner: lsGet('mc.lgMiner', 'all'), level: lsGet('mc.lgLevel', 'all'), days: lsGet('mc.lgDays', '7'), from: 0, to: 0, events: [], total: 0, map: null, loading: false, err: false, seq: 0 };
-const LG_LEVELS = ['all', 'bad', 'warn', 'ok', 'note', 'pools', 'block', 'info'];
+var lg = { miner: lsGet('mc.lgMiner', 'all'), level: lsGet('mc.lgLevel', 'all'), days: lsGet('mc.lgDays', '7'), from: 0, to: 0, events: [], total: 0, panic: null, map: null, loading: false, err: false, seq: 0 };
+const LG_LEVELS = ['all', 'bad', 'warn', 'ok', 'note', 'panic', 'pools', 'block', 'info'];
+// name in the 'kind' list; panic resets show their number for the chosen miner and period right there
+const lgLevelName = v => t('lg.lv.' + v) + (v === 'panic' && lg.panic !== null ? ` (${lg.panic})` : '');
 function lgFillSelects() {
   if (!$('lgMiner')) return;
   const miners = (state && state.miners) || [];
@@ -1202,12 +1429,13 @@ function lgFillSelects() {
   if (!opts.some(o => o[0] === lg.miner)) opts.push([lg.miner, lg.miner]);
   $('lgMiner').innerHTML = opts.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join('');
   $('lgMiner').value = lg.miner;
-  $('lgLevel').innerHTML = LG_LEVELS.map(v => `<option value="${v}">${esc(t('lg.lv.' + v))}</option>`).join('');
+  $('lgLevel').innerHTML = LG_LEVELS.map(v => `<option value="${v}">${esc(lgLevelName(v))}</option>`).join('');
   $('lgLevel').value = lg.level;
   $('lgDays').innerHTML = [['1', '24 h'], ['7', t('up.d7')], ['30', t('up.d30')]].map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join('');
   $('lgDays').value = lg.days;
 }
 async function loadLog() {
+  lg.panic = null;   // the old number does not belong to the new selection
   lgFillSelects();
   const q = new URLSearchParams({ miner: lg.miner, level: lg.level, days: lg.days });
   if (lg.from) { q.set('from', lg.from); q.set('to', lg.to); q.set('days', '30'); }
@@ -1223,6 +1451,8 @@ async function loadLog() {
     ]);
     if (seq !== lg.seq) return;
     lg.events = Array.isArray(ev.events) ? ev.events : []; lg.total = ev.total || 0; lg.map = mp;
+    lg.panic = Number.isInteger(ev.panic) ? ev.panic : null;
+    const po = $('lgLevel').querySelector('option[value="panic"]'); if (po) po.textContent = lgLevelName('panic');
   } catch {
     if (seq !== lg.seq) return;
     lg.err = true;
@@ -1288,6 +1518,167 @@ $('lgCsv').onclick = () => {
   a.download = `miner-control-log-${new Date().toISOString().slice(0, 10)}.csv`;
   document.body.appendChild(a); a.click(); a.remove();
 };
+
+// ---------- diagnosis page: hashrate per ASIC and domain, recordings ----------
+// live: the last 10 minutes from the server's memory; view: a saved recording. dg.i = shown sample (null = default).
+var dg = { miner: lsGet('mc.dgMiner', ''), live: null, view: null, i: null, hover: null, seq: 0, busy: false, err: '' };
+const dgMiners = () => ((state && state.miners) || []).filter(m => m.data && m.data.asics);
+// the page only exists when at least one miner reports ASIC values
+function applyDiagAvail() {
+  const has = dgMiners().length > 0;
+  document.querySelector('#pages [data-p="diag"]').hidden = !has;
+  if (!has && page === 'diag' && state && state.miners.every(m => m.data)) setPage('miner');
+}
+const dgPost = (what, body) => fetch('api/diag/' + what, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) }).then(r => { if (!r.ok) throw new Error(r.status); });
+const dgGet = u => fetch(u, { cache: 'no-store', signal: AbortSignal.timeout(15000) }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+async function loadDiag() {
+  const ms = dgMiners();
+  if (!ms.length) return;
+  if (!ms.some(m => m.id === dg.miner)) dg.miner = ms[0].id;
+  const seq = ++dg.seq;
+  try { const j = await dgGet('api/diag?miner=' + encodeURIComponent(dg.miner)); if (seq !== dg.seq) return; dg.live = j; dg.err = ''; }
+  catch { if (seq !== dg.seq) return; dg.err = t('lg.error'); }
+  renderDiag();
+}
+const dgDur = ms => fmtMin(Math.floor(ms / 60000));
+const dgKB = b => b >= 1e6 ? nf(b / 1e6, 1) + ' MB' : Math.max(1, Math.round(b / 1000)) + ' KB';
+const nf = (v, d) => v === null || v === undefined ? '–' : v.toLocaleString(LOC(), { minimumFractionDigits: d, maximumFractionDigits: d });
+const dgTime = ms => new Date(ms).toLocaleTimeString(LOC());
+const dgMax = r => r.tp && r.tp.length ? Math.max(...r.tp) : null;
+const DG_VALS = [['dg.vc', r => r.vc === null ? null : r.vc / 1000, 'V', 3], ['dg.vi', r => r.vi, 'V', 2], ['dg.p', r => r.p, 'W', 1], ['dg.f', r => r.f, 'MHz', 0],
+  ['dg.ta', dgMax, '°C', 1], ['dg.tv', r => r.vr, '°C', 1], ['dg.fan', r => r.fn && r.fn[0] ? r.fn[0][1] : null, 'rpm', 0]];
+// same rule as the server: under half of the median of all domains (or of the target when most are down)
+function dgRef(r) {
+  const total = r.a.reduce((s, a) => s + (a[0] || 0), 0), all = r.a.flatMap(a => a[2]).filter(v => v !== null);
+  const dom = all.length > 0 && !(total > 0 && all.every(v => v <= 0));
+  const v = (dom ? all : r.a.map(a => a[0]).filter(x => x !== null)).sort((x, y) => x - y);
+  if (!v.length) return { dom, ref: 0, n: 0 };
+  const target = r.e > 0 ? r.e / v.length : 0, h = v.length / 2;
+  let ref = v.length % 2 ? v[Math.floor(h)] : (v[h - 1] + v[h]) / 2;
+  if (ref < target / 2) ref = target;
+  return { dom, ref, n: v.length };
+}
+const dgBad = (v, R) => v !== null && (v <= 0 || v < R.ref / 2);
+// small line chart over time; gaps (miner offline) stay open, the vertical line marks the shown sample
+function dgSpark(rows, get, lo, hi, cur, H, col, target) {
+  const t0 = rows[0].t, w = rows[rows.length - 1].t - t0 || 1, span = hi - lo || 1;
+  const X = r => +((r.t - t0) / w * 300).toFixed(1), Y = v => +(H - 3 - (v - lo) / span * (H - 6)).toFixed(1);
+  let p = '', prev = null;
+  for (const r of rows) { const v = get(r); if (v === null || v === undefined) { prev = null; continue; } p += (prev && r.t - prev.t < 180000 + 2000 * state.pollSeconds ? 'L' : 'M') + X(r) + ' ' + Y(v); prev = r; }
+  const ln = 'vector-effect="non-scaling-stroke"';
+  return `<div class="dgsp"><svg viewBox="0 0 300 ${H}" preserveAspectRatio="none">${target ? `<line x1="0" x2="300" y1="${Y(target)}" y2="${Y(target)}" stroke="var(--g-mute)" stroke-dasharray="4 4" ${ln}/>` : ''}<path d="${p}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" ${ln}/><line x1="${X(cur)}" x2="${X(cur)}" y1="0" y2="${H}" stroke="var(--txt)" opacity=".7" ${ln}/></svg></div>`;
+}
+const dgRows = () => dg.view ? dg.view.rows : (dg.live && dg.live.rows) || [];
+function dgIndex(rows) { const i = dg.hover !== null ? dg.hover : dg.view ? dg.i : null; return i === null ? rows.length - 1 : Math.max(0, Math.min(rows.length - 1, i)); }
+function renderDiag() {
+  const ms = dgMiners(), L = dg.live, V = dg.view;
+  if (document.activeElement !== $('dgMiner')) {
+    $('dgMiner').innerHTML = ms.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join(''); $('dgMiner').value = dg.miner;
+  }
+  if (!$('dgHours').options.length || $('dgHours').dataset.l !== lang) {
+    const old = $('dgHours').value || '24'; $('dgHours').dataset.l = lang;
+    $('dgHours').innerHTML = [1, 6, 24, 168].map(h => `<option value="${h}">${esc(t('dg.h' + h))}</option>`).join(''); $('dgHours').value = old;
+  }
+  if (!L) { $('dgFind').innerHTML = `<div class="dgfind">${esc(dg.err || t('lg.loading'))}</div>`; return; }
+  const rows = dgRows(), m = ms.find(x => x.id === dg.miner);
+  // ---- finding
+  $('dgTitle').textContent = V ? t('dg.viewT', { m: V.rec.name, d: fmtEvt(V.rec.from) }) : t('dg.now');
+  let cls = '', txt = '✓ ' + t('dg.ok'), sub = '';
+  if (V) { cls = V.rec.what ? 'bad' : ''; txt = V.rec.what ? '⚠ ' + V.rec.what : t('dg.manual'); sub = V.rec.at ? t('dg.faultAt', { d: fmtEvt(V.rec.at) }) : ''; }
+  else if (dg.err) { cls = 'warn'; txt = dg.err; }
+  else if (m && !m.online) { cls = 'bad'; txt = t('dg.offline'); }
+  else if (m && m.data.paused) { txt = t('dg.paused'); }
+  else if (L.fault) { cls = 'bad'; txt = '⚠ ' + L.fault; sub = t(L.rec ? 'dg.faultRec' : 'dg.faultNoRec'); }
+  else if (L.watch) { cls = 'warn'; txt = '⚠ ' + L.watch; sub = t('dg.watch'); }
+  $('dgFind').innerHTML = `<div class="dgfind ${cls}">${esc(txt)}${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
+  $('dgView').hidden = !V;
+  // ---- ASIC cards and board values at the shown sample
+  if (!rows.length) { $('dgAsics').innerHTML = ''; $('dgVals').innerHTML = `<div class="note">${esc(t('dg.wait'))}</div>`; $('dgAx').innerHTML = ''; $('dgValT').textContent = t('dg.vals'); }
+  else {
+    const i = dgIndex(rows), r = rows[i], R = dgRef(r);
+    if (V) { $('dgPos').max = rows.length - 1; $('dgPos').value = i; $('dgAt').textContent = `${fmtEvt(r.t).split(/[ ,]/)[0]} ${dgTime(r.t)}`; $('dgFault').hidden = !V.rec.at; }
+    // new errors since the first shown sample (the counter of the miner starts at 0 after a restart)
+    const errs = r.a.map((_, a) => { let s = 0, last = null; for (let k = 0; k <= i; k++) { const e = rows[k].a[a] ? rows[k].a[a][1] : null; if (e === null) continue; if (last !== null) s += e >= last ? e - last : e; last = e; } return last === null ? null : s; });
+    const top = Math.max(1, ...rows.flatMap(x => x.a.map(a => a[0] || 0)), r.e ? r.e / r.a.length : 0) * 1.08;
+    $('dgAsics').className = 'dgasics' + (r.a.length === 1 ? ' one' : '');
+    $('dgAsics').innerHTML = r.a.map((a, k) => {
+      const n = R.dom ? a[2].filter(v => dgBad(v, R)).length : 0, bad = n > 0 || (!R.dom && dgBad(a[0], R));
+      return `<div class="panel dgasic${bad ? ' bad' : ''}"><div class="top"><span>ASIC ${k + 1}</span><span>${bad ? '⚠ ' + esc(n ? t(n === 1 ? 'dg.weak1' : 'dg.weakN', { n }) : t('dg.weakA')) : '✓ ' + esc(t('dg.good'))}</span></div>
+        <div class="big">${nf(a[0] === null ? null : a[0] / 1000, 2)} <small>TH/s</small></div>
+        ${R.dom ? `<div class="dgdoms">${a[2].map((v, d) => `<div class="dgdom${dgBad(v, R) ? ' bad' : ''}"><span>D${d + 1}</span>${v === null ? '–' : nf(v, 0)}</div>`).join('')}</div>` : ''}
+        <div class="dgerr"><span>${R.dom ? esc(t('dg.domUnit')) : ''}</span><span>${errs[k] === null ? '' : esc(t('dg.errs')) + ': <b>' + nf(errs[k], 0) + '</b>'}</span></div>
+        ${dgSpark(rows, x => x.a[k] ? x.a[k][0] : null, 0, top, r, 56, bad ? 'var(--bad)' : 'var(--g)', r.e ? r.e / r.a.length : 0)}</div>`;
+    }).join('');
+    $('dgValT').textContent = t('dg.vals') + ' · ' + dgTime(r.t);
+    $('dgVals').innerHTML = DG_VALS.map(([k, get, u, d]) => {
+      const vs = rows.map(get).filter(v => v !== null && v !== undefined); if (!vs.length) return '';
+      let lo = Infinity, hi = -Infinity; for (const v of vs) { if (v < lo) lo = v; if (v > hi) hi = v; }
+      const pad = Math.max((hi - lo) * .1, Math.abs(hi) * .01, .001);
+      return `<div class="kv"><span class="label">${esc(t(k))}</span><b>${nf(get(r), d)} <small>${u}</small></b><span class="rg">min ${nf(lo, d)} · max ${nf(hi, d)}</span>${dgSpark(rows, get, lo - pad, hi + pad, r, 40, 'var(--g)')}</div>`;
+    }).join('');
+    $('dgAx').innerHTML = `<span>${dgTime(rows[0].t)}</span><span>${esc(t('dg.axis'))}</span><span>${dgTime(rows[rows.length - 1].t)}</span>`;
+  }
+  // ---- recording
+  const rec = L.recs.find(x => x.id === L.rec);
+  $('dgGo').textContent = rec ? '■ ' + t('dg.stop') : '● ' + t('dg.start');
+  $('dgGo').className = 'btn' + (rec ? ' stop' : ''); $('dgGo').disabled = dg.busy; $('dgHours').disabled = !!rec;
+  $('dgSt').innerHTML = rec ? `<span class="rdot"></span><b>${esc(t(rec.auto ? 'dg.runAuto' : 'dg.run', { m: rec.name }))}</b><br>${esc(t('dg.runInfo', { d: dgDur(L.now - rec.start), max: t('dg.h' + rec.max / 3600000), s: dgKB(rec.size) }))}`
+    : `<b>${esc(t('dg.off'))}</b><br>${esc(t('dg.offInfo'))}`;
+  // ---- list
+  $('dgList').innerHTML = `<tr class="h"><th>${esc(t('lg.miner'))}</th><th>${esc(t('dg.cStart'))}</th><th>${esc(t('dg.cWhat'))}</th><th>${esc(t('dg.cDur'))}</th><th></th></tr>` + (L.recs.length ? L.recs.map(x =>
+    `<tr class="${V && V.rec.id === x.id ? 'on' : ''}"><td>${esc(x.name)}</td><td>${fmtEvt(x.from)}</td><td>${esc(x.what || t('dg.manual'))}${x.what && !x.auto ? `<span class="sub">${esc(t('dg.manual'))}</span>` : ''}</td><td>${dgDur((x.to || L.now) - x.from)} · ${dgKB(x.size)}</td>
+     <td class="a"><button class="tgl" data-a="view" data-id="${esc(x.id)}">${esc(t('dg.view'))}</button> <button class="tgl" data-a="csv" data-id="${esc(x.id)}">CSV</button> ${x.to ? `<button class="tgl" data-a="del" data-id="${esc(x.id)}">${esc(t(dg.del === x.id ? 'dg.sure' : 'dg.del'))}</button>` : `<span class="rdot" title="${esc(t('dg.running'))}"></span>`}</td></tr>`).join('')
+    : `<tr><td colspan="5">${esc(t('dg.none'))}</td></tr>`);
+}
+const dgFaultIndex = v => { if (!v.rec.at) return v.rows.length - 1; const i = v.rows.findIndex(r => r.t >= v.rec.at); return i < 0 ? v.rows.length - 1 : i; };
+$('dgMiner').onchange = e => { dg.miner = e.target.value; lsSet('mc.dgMiner', dg.miner); dg.view = null; dg.live = null; e.target.blur(); renderDiag(); loadDiag(); };
+$('dgPos').oninput = e => { dg.i = +e.target.value; renderDiag(); };
+$('dgFault').onclick = () => { dg.i = dgFaultIndex(dg.view); renderDiag(); };
+$('dgLive').onclick = () => { dg.view = null; dg.i = null; renderDiag(); };
+$('dgGo').onclick = async () => {
+  if (!dg.live || dg.busy) return;
+  dg.busy = true; $('dgGo').disabled = true;
+  try { await (dg.live.rec ? dgPost('stop', { id: dg.live.rec }) : dgPost('start', { id: dg.miner, hours: +$('dgHours').value })); } catch {}
+  dg.busy = false; loadDiag();
+};
+// CSV for Excel / LibreOffice: decimal comma in German, one column per ASIC value
+function dgCsv(j) {
+  const n = v => v === null || v === undefined ? '' : lang === 'de' ? String(v).replace('.', ',') : String(v);
+  const na = Math.max(0, ...j.rows.map(r => r.a.length)), nt = Math.max(0, ...j.rows.map(r => r.tp.length)), nd = Math.max(0, ...j.rows.flatMap(r => r.a.map(a => a[2].length))), nfan = Math.max(0, ...j.rows.map(r => r.fn.length));
+  const seq = (c, f) => Array.from({ length: c }, (_, i) => f(i)).flat();
+  const head = ['time', 'hashrate_GHs', 'target_GHs', 'power_W', 'input_V', 'core_mV', 'clock_MHz', 'vr_C', 'uptime_s', ...seq(nt, i => `temp${i + 1}_C`), ...seq(nfan, i => [`fan${i + 1}_pct`, `fan${i + 1}_rpm`]),
+    ...seq(na, a => [`asic${a + 1}_GHs`, `asic${a + 1}_errors`, ...seq(nd, d => `asic${a + 1}_d${d + 1}_GHs`)])];
+  const p2 = x => String(x).padStart(2, '0');
+  const time = ms => { const d = new Date(ms); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`; };
+  return [head.join(';')].concat(j.rows.map(r => [time(r.t), ...[r.h, r.e, r.p, r.vi, r.vc, r.f, r.vr, r.up, ...seq(nt, i => r.tp[i]), ...seq(nfan, i => r.fn[i] || [null, null]),
+    ...seq(na, a => { const x = r.a[a] || [null, null, []]; return [x[0], x[1], ...seq(nd, d => x[2][d])]; })].map(n)].join(';'))).join('\r\n');
+}
+$('dgList').onclick = async e => {
+  const { a, id } = e.target.dataset; if (!a) return;
+  if (a === 'del') {
+    // second click within 4 s deletes
+    if (dg.del !== id) { dg.del = id; setTimeout(() => { if (dg.del === id) { dg.del = null; renderDiag(); } }, 4000); return renderDiag(); }
+    dg.del = null; if (dg.view && dg.view.rec.id === id) dg.view = null;
+    try { await dgPost('delete', { id }); } catch {}
+    return loadDiag();
+  }
+  let j; try { j = await dgGet('api/diag/rec?id=' + encodeURIComponent(id)); } catch { dg.err = t('lg.error'); return renderDiag(); }
+  if (a === 'view') { if (!j.rows.length) return; dg.view = j; dg.hover = null; dg.i = dgFaultIndex(j); renderDiag(); window.scrollTo(0, 0); return; }
+  const l = document.createElement('a');
+  l.href = URL.createObjectURL(new Blob(['\ufeff' + dgCsv(j)], { type: 'text/csv;charset=utf-8' }));
+  l.download = `miner-control-diag-${j.rec.name.replace(/[^\w-]+/g, '_')}-${new Date(j.rec.from).toISOString().slice(0, 16).replace(/[:T]/g, '-')}.csv`;
+  document.body.appendChild(l); l.click(); l.remove();
+};
+// pointer over a chart: show the values of that moment on the whole page
+for (const id of ['dgAsics', 'dgVals']) {
+  $(id).addEventListener('pointermove', e => {
+    const s = e.target.closest('.dgsp'), rows = dgRows(); if (!s || rows.length < 2) return;
+    const b = s.getBoundingClientRect(), at = rows[0].t + (rows[rows.length - 1].t - rows[0].t) * Math.max(0, Math.min(1, (e.clientX - b.left) / b.width));
+    let i = 0; while (i < rows.length - 1 && Math.abs(rows[i + 1].t - at) <= Math.abs(rows[i].t - at)) i++;
+    if (i !== dg.hover) { dg.hover = i; renderDiag(); }
+  });
+  $(id).addEventListener('pointerleave', () => { if (dg.hover !== null) { dg.hover = null; renderDiag(); } });
+}
 
 // ---------- support export: one text file for a manufacturer's support (always in English) ----------
 var supData = null;
@@ -1393,8 +1784,322 @@ $('supCopy').onclick = async () => {
   catch { const r = document.createRange(); r.selectNodeContents($('supPre')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $('supMsg').textContent = t('sup.selected'); }
 };
 
+// ---------- cooling tests: timed runs, comparison, export ----------
+// The server records and judges (app/cool.js); this page only shows it. Nothing is sent to a miner.
+var cl = { miner: lsGet('mc.clMiner', ''), j: null, off: 0, seq: 0, curves: {}, what: lsGet('mc.clWhat', 'c'), hover: null, rep: null, sure: null, busy: false, err: '' };
+// validated for dark backgrounds and colour blindness; from the 9th run on the lines are dashed as well
+const CL_COL = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '#9085e9', '#e66767'];
+const clCol = r => CL_COL[(r.col || 0) % CL_COL.length], clDash = r => ['', '7 4', '2 4'][Math.floor((r.col || 0) / CL_COL.length) % 3];
+const clKey = r => `<i style="border-color:${clCol(r)};${clDash(r) ? 'border-top-style:dashed' : ''}"></i>`;
+const clActive = r => r.state === 'run' || r.state === 'wait';
+function applyCoolAvail() {
+  const has = !!(state && state.miners.length);
+  document.querySelector('#pages [data-p="cool"]').hidden = !has;
+  if (!has && page === 'cool') setPage('miner');
+}
+async function loadCool() {
+  const seq = ++cl.seq;
+  try {
+    const j = await dgGet('api/cool?miner=' + encodeURIComponent(cl.miner)); if (seq !== cl.seq) return;
+    cl.j = j; cl.miner = j.miner; cl.off = j.now - Date.now(); cl.err = '';
+    // curves of finished runs never change: load them once
+    await Promise.all(j.runs.filter(r => r.state !== 'abort' && (clActive(r) || !cl.curves[r.id] || !cl.curves[r.id].final)).map(async r => {
+      try { const c = await dgGet('api/cool/curve?id=' + encodeURIComponent(r.id)); c.final = !clActive(r); cl.curves[r.id] = c; } catch {}
+    }));
+    if (seq !== cl.seq) return;
+  } catch { if (seq !== cl.seq) return; cl.err = t('lg.error'); }
+  renderCool();
+}
+
+// ---- values: [key, text, unit, decimals, factor]; 'cd' / 'vd' = chip / VR minus room temperature
+function clMetrics(sd, fans, l = lang) {
+  const scr = false;
+  const L = [['c', 'cool.m.c', '°C', 1, 1], ['cd', 'cool.m.cd', '°C', 1, 1], ['v', 'cool.m.v', '°C', 1, 1], ['vd', 'cool.m.vd', '°C', 1, 1]];
+  for (let i = 0; i < fans; i++) L.push(['fp' + i, 'cool.m.fp', '%', 0, 1, fans > 1 ? ' ' + (i + 1) : ''], ['fr' + i, 'cool.m.fr', I18N.tr(l, 'cool.rpm'), 0, 1, fans > 1 ? ' ' + (i + 1) : '']);
+  return L.concat([['p', 'cool.m.p', 'W', 1, 1], scr ? ['h', 'cool.m.h', 'MH/s', 1, 1000] : ['h', 'cool.m.h', 'TH/s', 2, .001], ['f', 'cool.m.f', 'MHz', 0, 1], ['u', 'cool.m.u', 'V', 3, .001]]);
+}
+// [average, min, max] of a finished run in display units, null = no data
+function clVal(r, side, m) {
+  const k = m[0], off = k === 'cd' || k === 'vd', s = r.stats && r.stats[side] && r.stats[side][off ? k[0] : k];
+  return s ? s.map(v => (v - (off ? r.room : 0)) * m[4]) : null;
+}
+const clNum = (l, v, d) => v.toLocaleString(I18N.locale(l), { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−');
+const clDiff = (l, v, d) => { const x = +v.toFixed(d); return x === 0 ? '±' + clNum(l, 0, d) : (x > 0 ? '+' : '') + clNum(l, x, d); };
+const clDur = r => `${r.testMin}${r.ext ? ' + ' + r.ext : ''} min`;
+// reason why a run is invalid, with the minute it happened
+function clBad(T, l, r, b) {
+  const d = b.k === 'freq' && (b.a.o % 1 || b.a.v % 1) ? 1 : 0, n = v => typeof v === 'number' ? clNum(l, v, d) : v;
+  return `${b.a.s ? b.a.s + ': ' : ''}${T('cool.bad.' + b.k, { n: b.a.n ? ' ' + b.a.n : '', o: n(b.a.o), v: n(b.a.v) })}${b.k === 'few' ? '' : ' ' + T('cool.after', { m: Math.max(0, Math.floor((b.t - r.start) / 60000)) })}`;
+}
+const clDrift = (l, r, d) => (d || []).map((v, i) => `${r.sides.length > 1 ? r.sides[i].n + ' ' : ''}${v === null ? '–' : clDiff(l, v, 1) + ' °C'}`).join(' · ');
+const clHotTxt = (T, l, r) => r.hot.map(h => `${r.sides.length > 1 ? r.sides[h.i].n + ' ' : ''}${T(h.k === 'c' ? 'cool.m.c' : 'cool.m.v')} ${clNum(l, h.v, 1)} °C`).join(' · ');
+// everything worth knowing about a finished run: [class, text]
+function clNotes(T, l, r) {
+  if (r.state === 'abort') return [['', T('cool.st.abort')]];
+  const o = [];
+  if (r.bad.length) o.push(['badt', '✕ ' + T('cool.st.bad') + ': ' + r.bad.map(b => clBad(T, l, r, b)).join('; ')]);
+  if (r.state !== 'done') { o.push(['', T('cool.st.' + r.state)]); return o; }
+  if (r.unstable) o.push(['wrnt', '⚠ ' + T('cool.st.unstable') + ' (' + clDrift(l, r, r.drift) + ')']);
+  else if (!r.bad.length && r.drift.every(v => v === null)) o.push(['wrnt', '⚠ ' + T('cool.st.nodrift')]);
+  if (r.hot.length) o.push(['badt', '⚠ ' + T('cool.st.hot') + ': ' + clHotTxt(T, l, r)]);
+  if (!o.length) o.push(['', '✓ ' + T('cool.st.ok')]);
+  return o;
+}
+const clDone = () => cl.j ? cl.j.runs.filter(r => r.state === 'done') : [];
+// all differences refer to the first valid run (an invalid one is no fair basis); all invalid: the first
+const clRef = L => L.find(r => !r.bad.length) || L[0];
+const clSides = L => { const o = []; for (const r of L) r.sides.forEach((s, i) => { if (!o[i]) o[i] = s; }); return o; };
+const clFans = (L, i) => Math.max(0, ...L.map(r => r.stats && r.stats[i] ? Object.keys(r.stats[i]).filter(k => /^fp\d$/.test(k)).length : 0));
+
+function renderCool() {
+  const J = cl.j;
+  if (!J) { $('clHot').innerHTML = `<div class="dgfind">${esc(cl.err || t('lg.loading'))}</div>`; return; }
+  if (document.activeElement !== $('clMiner')) {
+    $('clMiner').innerHTML = J.miners.map(m => `<option value="${esc(m.id)}">${J.active.includes(m.id) ? '● ' : ''}${esc(m.name)}</option>`).join(''); $('clMiner').value = J.miner;
+  }
+  $('clNames').innerHTML = [1, 2, 3].map(i => `<option value="${esc(t('cool.ex' + i))}"></option>`).join('');
+  const run = J.runs.find(clActive), c = J.cur, sds = c ? c.sides : [];
+  // ---- warnings: dangerous temperature, miner away, automatic fan
+  const hot = sds.flatMap(s => [['c', 'cool.m.c'], ['v', 'cool.m.v']].filter(x => s[x[0]] !== null && s[x[0]] >= J.hot[x[0]]).map(x => `${s.n ? s.n + ' ' : ''}${t(x[1])} ${nf(s[x[0]], 1)} °C (${t('cool.limit', { v: J.hot[x[0]] })})`));
+  let h = cl.err ? `<div class="dgfind warn">${esc(cl.err)}</div>` : '';
+  if (hot.length) h += `<div class="dgfind bad" role="alert" style="font-size:17px;font-weight:bold;background:rgba(255,59,78,.16)">⚠ ${esc(t('cool.hot'))}: ${esc(hot.join(' · '))}<small>${esc(t('cool.hotHint'))}</small></div>`;
+  if (!c) h += `<div class="dgfind bad">${esc(t('cool.offline'))}</div>`;
+  else if (c.paused) h += `<div class="dgfind warn">${esc(t('cool.paused'))}</div>`;
+  if (c && !run && sds.some(s => s.auto)) h += `<div class="dgfind warn">⚠ ${esc(t('cool.auto'))}<small>${esc(t('cool.autoHint'))}</small></div>`;
+  $('clHot').innerHTML = h;
+  // ---- form or running test
+  $('clForm').hidden = !!run; $('clGo').disabled = cl.busy || !c || c.paused;
+  if (run) $('clMsg').hidden = true;
+  if (!run) $('clRun').innerHTML = '';
+  else {
+    const wait = run.state === 'wait', dr = wait ? run.drift : J.live && J.live.drift, known = dr && dr.some(v => v !== null);
+    const st = [];
+    if (run.bad.length && !wait) st.push(`<div class="dgfind bad">✕ ${esc(t('cool.badNow'))}: ${esc(run.bad.map(b => clBad(t, lang, run, b)).join('; '))}<small>${esc(t('cool.badHint'))}</small></div>`);
+    if (wait) st.push(`<div class="dgfind warn">⚠ ${esc(t('cool.unstable'))}: ${esc(clDrift(lang, run, run.drift))}<small>${esc(run.bad.length ? t('cool.waitBad', { x: run.bad.map(b => clBad(t, lang, run, b)).join('; ') }) : t('cool.waitHint', { m: run.evalMin, w: Math.round(J.waitMs / 60000) }))}</small></div>`);
+    $('clRun').innerHTML = `<div class="clrun"><span class="cnt glow" id="clCnt"></span>
+      <div class="inf"><b><span class="rdot"></span>${esc(run.title)}</b><br><span id="clPhase"></span><br>${esc(t('cool.roomIs', { v: nf(run.room, 1) }))} · ${esc(t('cool.driftIs', { m: run.evalMin }))}: ${known ? esc(clDrift(lang, run, dr)) : esc(t('cool.driftWait'))}</div>
+      <div class="btns">${wait && !run.bad.length ? `<button class="btn" data-a="extend" data-id="${esc(run.id)}">+ ${esc(t('cool.extend'))}</button>` : ''}${wait ? `<button class="tgl" data-a="accept" data-id="${esc(run.id)}">${esc(t('cool.accept'))}</button>` : ''}<button class="tgl" data-a="abort" data-id="${esc(run.id)}">${esc(t(cl.sure === 'abort' + run.id ? 'dg.sure' : 'cool.abort'))}</button></div></div>
+      <div class="clbar"><i id="clFill"></i><u id="clMark" title="${esc(t('cool.evalFrom'))}"></u></div>${st.join('')}`;
+    coolTick();
+  }
+  // ---- current values
+  $('clNow').innerHTML = sds.map(s => {
+    const get = k => /^f[pr]\d$/.test(k) ? s.fan[+k[2]][k[1] === 'p' ? 0 : 1] : s[k];
+    const ms = clMetrics(s, s.fan.length).filter(m => m[0] !== 'cd' && m[0] !== 'vd');
+    return `<div>${s.n ? `<div class="clside">${esc(s.n)}</div>` : ''}<div class="dgvals">${ms.map(m => { const v = get(m[0]), b = v !== null && J.hot[m[0]] && v >= J.hot[m[0]];
+      return `<div class="kv"><span class="label">${esc(t(m[1]) + (m[5] || ''))}</span>${v === null ? `<b class="t-none">${esc(t('cool.nodata'))}</b>` : `<b class="${b ? 't-bad' : ''}">${nf(v * m[4], m[3])} <small>${m[2]}</small></b>`}</div>`; }).join('')}</div></div>`;
+  }).join('');
+  renderCoolCharts(); renderCoolTable();
+  // ---- list with buttons
+  $('clList').innerHTML = `<tr class="h"><th>${esc(t('cool.cRun'))}</th><th>${esc(t('dg.cStart'))}</th><th>${esc(t('cool.cState'))}</th><th>${esc(t('cool.cTimes'))}</th><th></th></tr>` + (J.runs.length ? J.runs.map(r =>
+    `<tr><td>${esc(r.title)}<span class="sub">${esc(t('cool.roomIs', { v: nf(r.room, 1) }))}</span></td><td>${fmtEvt(r.start)}</td><td>${clNotes(t, lang, r).map(n => `<div class="${n[0]}">${esc(n[1])}</div>`).join('')}</td><td>${clDur(r)}<span class="sub">${esc(t('cool.evalIs', { m: r.evalMin }))}</span></td>
+     <td class="a">${clActive(r) ? '<span class="rdot"></span>' : `<button class="tgl" data-a="rep" data-id="${esc(r.id)}"${run ? ' disabled style="opacity:.4"' : ''}>${esc(t('cool.repeat'))}</button> <button class="tgl" data-a="delete" data-id="${esc(r.id)}">${esc(t(cl.sure === 'delete' + r.id ? 'dg.sure' : 'dg.del'))}</button>`}</td></tr>`).join('')
+    : `<tr><td colspan="5">${esc(t('cool.none'))}</td></tr>`);
+}
+// countdown, runs every second while the page is open
+function coolTick() {
+  const r = page === 'cool' && cl.j && cl.j.runs.find(clActive); if (!r || !$('clCnt')) return;
+  const now = Date.now() + cl.off, left = Math.max(0, Math.ceil((r.end - now) / 1000)), all = r.end - r.start, ev = r.end - r.evalMin * 60000;
+  $('clCnt').textContent = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
+  $('clPhase').textContent = r.state === 'wait' ? t('cool.phWait') : now < ev ? t('cool.phSettle', { m: Math.ceil((ev - now) / 60000) }) : t('cool.phEval');
+  $('clFill').style.width = Math.min(100, (now - r.start) / all * 100) + '%'; $('clMark').style.left = (ev - r.start) / all * 100 + '%';
+  // time is over: ask the server right away instead of waiting for the next poll
+  if (r.state === 'run' && now > r.end + 2500 && !cl.asked) { cl.asked = true; setTimeout(() => { cl.asked = false; }, 3000); loadCool(); }
+}
+setInterval(coolTick, 1000);
+
+// ---- temperature curves of all runs on one time axis (minutes since the start of the run)
+const clCurveVal = (r, p, side) => { const v = (p[side + 1] || [])[cl.what[0] === 'c' ? 0 : 1]; return v === null || v === undefined ? null : cl.what.length > 1 ? v - r.room : v; };
+function renderCoolCharts() {
+  const L = cl.j.runs.filter(r => r.state !== 'abort' && cl.curves[r.id] && cl.curves[r.id].pts.length);
+  $('clChartBox').hidden = !L.length; if (!L.length) { $('clCharts').innerHTML = ''; return; }
+  $('clTabs').innerHTML = ['c', 'v', 'cd', 'vd'].map(k => `<button data-w="${k}" class="${cl.what === k ? 'on' : ''}">${esc(t('cool.tab.' + k))}</button>`).join('');
+  $('clLeg').innerHTML = L.map(r => `<span>${clKey(r)}${esc(r.title)}${r.bad.length ? ` (${esc(t('cool.st.bad'))})` : ''}</span>`).join('');
+  const sds = clSides(L);
+  const old = $('clCharts').children.length;
+  if (old !== sds.length) $('clCharts').innerHTML = sds.map((s, i) => `<div class="clchart" data-s="${i}"><div class="clside"></div><svg></svg><div class="cltip" hidden></div></div>`).join('');
+  sds.forEach((s, i) => { $('clCharts').children[i].firstChild.textContent = s.n; drawCool(i, L); });
+}
+function drawCool(side, L) {
+  const box = $('clCharts').children[side], svg = box.querySelector('svg'), tip = box.querySelector('.cltip');
+  const W = Math.max(280, svg.clientWidth || 1000), H = 260, X0 = 44, R = 10, T = 14, B = 24;
+  const pts = L.map(r => cl.curves[r.id].pts.map(p => [p[0], clCurveVal(r, p, side)]));
+  const vs = pts.flat().map(p => p[1]).filter(v => v !== null);
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  if (!vs.length) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" fill="${THEME.dim}" font-size="13" text-anchor="middle">${esc(t('cool.nodata'))}</text>`; tip.hidden = true; box._x = null; return; }
+  let lo = Infinity, hi = -Infinity; for (const v of vs) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  const span = Math.max(4, hi - lo), stepV = [1, 2, 5, 10, 20].find(s => span / s <= 6) || 50;
+  lo = Math.floor((lo - .3) / stepV) * stepV; hi = Math.ceil((hi + .3) / stepV) * stepV;
+  const tmax = Math.max(...L.map((r, i) => Math.max((r.end - r.start) / 60000, (pts[i][pts[i].length - 1] || [0])[0])));
+  const x = m => X0 + m / tmax * (W - X0 - R), y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  let g = '';
+  for (let v = lo; v <= hi + 1e-9; v += stepV) g += `<line x1="${X0}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${THEME.line}" stroke-dasharray="2 4"/><text x="${X0 - 7}" y="${y(v) + 4}" fill="${THEME.dim}" font-size="12" text-anchor="end">${v}°</text>`;
+  const stepT = [1, 2, 5, 10, 15, 30, 60].find(s => tmax / s <= Math.max(3, (W - X0) / 80)) || 120;
+  for (let m = 0; m <= tmax + 1e-9; m += stepT) g += `<text x="${x(m)}" y="${H - 6}" fill="${THEME.dim}" font-size="11" text-anchor="${x(m) > W - 30 ? 'end' : 'middle'}">${m} min</text>`;
+  // the evaluated part of each line is solid, the settling part before it is faint; gaps (no answer) stay open
+  const gap = Math.max(1, 3.5 * state.pollSeconds / 60);
+  const path = P => { let s = '', pv = null; for (const p of P) { if (p[1] === null) { pv = null; continue; } s += (pv && p[0] - pv[0] <= gap ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1); pv = p; } return s; };
+  L.forEach((r, i) => {
+    const ev = (r.end - r.start) / 60000 - r.evalMin, a = pts[i].filter(p => p[0] <= ev), b = pts[i].filter(p => p[0] > ev);
+    if (a.length && b.length) a.push(b[0]);
+    g += [[a, .5], [b, 1]].map(([P, o]) => `<path d="${path(P)}" fill="none" stroke="${clCol(r)}" stroke-width="2" stroke-linejoin="round" opacity="${o}" stroke-dasharray="${clDash(r)}"/>`).join('');
+  });
+  // pointer: values of all runs at that minute
+  tip.hidden = cl.hover === null; box._x = { X0, R, W, tmax };
+  if (cl.hover !== null) {
+    const m = Math.max(0, Math.min(tmax, cl.hover)), near = pts.map(P => P.reduce((n, p) => p[1] !== null && Math.abs(p[0] - m) <= gap && (!n || Math.abs(p[0] - m) < Math.abs(n[0] - m)) ? p : n, null));
+    g += `<line x1="${x(m)}" x2="${x(m)}" y1="${T}" y2="${H - B}" stroke="${THEME.txt}" opacity=".6"/>` + near.map((p, i) => p ? `<circle cx="${x(p[0])}" cy="${y(p[1])}" r="4" fill="${clCol(L[i])}" stroke="${THEME.bg}" stroke-width="2"/>` : '').join('');
+    tip.innerHTML = `<b>${nf(m, 1)} min</b><br>` + L.map((r, i) => near[i] ? `${clKey(r)}${esc(r.title)}: <b>${nf(near[i][1], 1)} °C</b>` : '').filter(Boolean).join('<br>');
+    const right = x(m) > W / 2; tip.style.left = right ? 'auto' : x(m) + 12 + 'px'; tip.style.right = right ? W - x(m) + 12 + 'px' : 'auto';
+  }
+  svg.innerHTML = g;
+}
+const clRedraw = () => { if (cl.j && page === 'cool') renderCoolCharts(); };
+$('clCharts').addEventListener('pointermove', e => {
+  const s = e.target.closest('svg'), box = s && s.parentElement; if (!s || !box._x) return;
+  const b = s.getBoundingClientRect(), o = box._x; cl.hover = ((e.clientX - b.left) * o.W / b.width - o.X0) / (o.W - o.X0 - o.R) * o.tmax; clRedraw();
+});
+$('clCharts').addEventListener('pointerleave', () => { cl.hover = null; clRedraw(); });
+$('clTabs').onclick = e => { const w = e.target.dataset.w; if (w) { cl.what = w; lsSet('mc.clWhat', w); clRedraw(); } };
+addEventListener('resize', clRedraw);
+
+// ---- comparison: one column per run, difference of the averages to the first valid run
+function renderCoolTable() {
+  const L = clDone(); $('clCmpBox').hidden = !L.length; if (!L.length) return;
+  const ref = clRef(L), sds = clSides(L);
+  let h = `<tr><th>${esc(t('cool.avg'))}<small>min – max</small></th>` + L.map(r => `<th>${esc(r.title)}<small>${fmtEvt(r.start)} · ${esc(t('cool.roomIs', { v: nf(r.room, 1) }))}</small>${r === ref ? `<small style="color:var(--g)">${esc(t('cool.ref'))}</small>` : ''}${r.bad.length ? `<small class="badt">✕ ${esc(t('cool.st.bad'))}</small>` : r.unstable ? `<small class="wrnt">⚠ ${esc(t('cool.st.unstable'))}</small>` : ''}</th>`).join('') + '</tr>';
+  sds.forEach((s, i) => {
+    if (sds.length > 1) h += `<tr class="sd"><td>${esc(s.n)}</td>${L.map(() => '<td></td>').join('')}</tr>`;
+    for (const m of clMetrics(s, clFans(L, i))) {
+      const base = clVal(ref, i, m);
+      h += `<tr><td>${esc(t(m[1]) + (m[5] || ''))}</td>` + L.map(r => {
+        const v = clVal(r, i, m); if (!v) return `<td class="nod">${esc(t('cool.nodata'))}</td>`;
+        const df = r !== ref && base ? +(v[0] - base[0]).toFixed(m[3]) : null, temp = 'cv'.includes(m[0][0]);
+        return `<td><b>${clNum(lang, v[0], m[3])}</b> ${m[2]}${df === null ? '' : `<span class="df ${temp && df ? df > 0 ? 'up' : 'dn' : ''}">${clDiff(lang, df, m[3])} ${m[2]}</span>`}<small>${clNum(lang, v[1], m[3])} – ${clNum(lang, v[2], m[3])}</small></td>`;
+      }).join('') + '</tr>';
+    }
+  });
+  $('clCmp').innerHTML = h;
+  $('clCmpNote').textContent = t('cool.cmpNote', { r: ref.title });
+}
+
+// ---- export: Markdown in the chosen language, independent of the language of the page
+// Names are free text: IP addresses, pool addresses (host:port, URLs) and wallet addresses are removed from them.
+const clClean = s => String(s).replace(/\b[a-z][a-z0-9+.-]*:\/\/\S+/gi, '[…]')
+  .replace(/\b(?:bitcoincash:|ecash:|litecoin:|bitcoin:)?(?:bc1|ltc1|dgb1|tb1)?[a-z0-9]{25,}\b/gi, '[…]')
+  .replace(/(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?/g, '[…]').replace(/(?:[0-9a-f]{0,4}:){3,}[0-9a-f]{0,4}/gi, '[…]')
+  .replace(/\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?\b/gi, '[…]').replace(/\b[a-z0-9-]*[a-z][a-z0-9-]*:\d{2,5}\b/gi, '[…]');
+const clCell = s => clClean(s).replace(/([\\|*_`<>#\[\]])/g, '\\$1').replace(/\\\[…\\\]/g, '[…]');
+// files = names of the CSV files by run id (only inside the ZIP)
+function coolMd(l, files) {
+  const all = cl.j.runs.filter(r => !clActive(r));
+  const T = (k, a) => I18N.tr(l, k, a), L = clDone(), ref = clRef(L), sds = clSides(L), O = [];
+  const dt = ms => new Date(ms).toLocaleString(I18N.locale(l), { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const row = a => '| ' + a.join(' | ') + ' |', head = a => [row(a), row(a.map((_, i) => i ? '---:' : '---'))];
+  const miner = (cl.j.miners.find(m => m.id === cl.j.miner) || {}).name || '';
+  O.push(`# ${T('cool.x.title', { m: clCell(miner) })}`, '', `**${T('cool.x.made')}:** ${dt(Date.now())}`, '', T('cool.x.intro', { r: clCell(ref.title) }), '', `## ${T('cool.x.runs')}`, '');
+  O.push(row([T('cool.cRun'), T('dg.cStart'), T('cool.x.room'), T('cool.x.dur'), T('cool.x.eval'), T('cool.cState'), ...(files ? [T('cool.x.raw')] : [])]), row(['---', '---', '---:', '---:', '---:', '---', ...(files ? ['---'] : [])]));
+  for (const r of all) O.push(row([clCell(r.title), dt(r.start), clNum(l, r.room, 1) + ' °C', clDur(r), r.evalMin + ' min', clNotes(T, l, r).map(n => n[1]).join(' · '), ...(files ? [files[r.id] || T('cool.nodata')] : [])]));
+  if (files) O.push('', T('cool.x.csv'));
+  sds.forEach((s, i) => {
+    O.push('', `## ${T('cool.x.vals')}${sds.length > 1 ? ' ' + s.n : ''}`, '', ...head([T('cool.avg') + ' (min – max)', ...L.map(r => clCell(r.title) + (r.bad.length ? ` (${T('cool.st.bad')})` : ''))]));
+    const ms = clMetrics(s, clFans(L, i), l);
+    for (const m of ms) O.push(row([`${T(m[1])}${m[5] || ''} (${m[2]})`, ...L.map(r => { const v = clVal(r, i, m); return v ? `${clNum(l, v[0], m[3])} (${clNum(l, v[1], m[3])} – ${clNum(l, v[2], m[3])})` : T('cool.nodata'); })]));
+    if (L.length < 2) return;
+    O.push('', `### ${T('cool.x.diff', { r: clCell(ref.title) })}`, '', ...head([T('cool.x.diffAvg'), ...L.filter(r => r !== ref).map(r => clCell(r.title) + (r.bad.length ? ` (${T('cool.st.bad')})` : ''))]));
+    for (const m of ms) O.push(row([`${T(m[1])}${m[5] || ''} (${m[2]})`, ...L.filter(r => r !== ref).map(r => { const v = clVal(r, i, m), b = clVal(ref, i, m); return v && b ? clDiff(l, v[0] - b[0], m[3]) : T('cool.nodata'); })]));
+  });
+  O.push('', '---', '', T('cool.x.foot', { c: cl.j.hot.c, v: cl.j.hot.v }), '');
+  return O.join('\n');
+}
+// raw data of one run: one line per poll. No names or addresses inside; an empty cell = the miner sent no value.
+// Decimal comma in German (Excel), like the CSV of the DIAGNOSE page.
+function coolCsv(r, rows) {
+  const n = v => v === null || v === undefined ? '' : lang === 'de' ? String(v).replace('.', ',') : String(v), p2 = x => String(x).padStart(2, '0');
+  const time = ms => { const d = new Date(ms); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`; };
+  const cols = [['time', x => time(x.t)], ['minute', x => +((x.t - r.start) / 60000).toFixed(2)], ['evaluated', x => r.state === 'done' && x.t > r.end - r.evalMin * 60000 ? 1 : 0], ['uptime_s', x => x.up], ['room_C', () => r.room]];
+  r.sides.forEach((s, i) => {
+    const scr = false;
+    const pre = s.n ? s.n.toLowerCase() + '_' : '', at = f => x => x.s[i] ? f(x.s[i]) : null, off = k => at(y => y[k] === null ? null : +(y[k] - r.room).toFixed(2));
+    const max = f => Math.max(0, ...rows.map(x => x.s[i] ? f(x.s[i]) : 0)), add = (k, f) => cols.push([pre + k, f]);
+    add('chip_C', at(y => y.c));
+    for (let k = 0; k < max(y => (y.cs || []).length); k++) add(`chip${k + 1}_C`, at(y => (y.cs || [])[k]));
+    add('vr_C', at(y => y.v)); add('chip_minus_room_C', off('c')); add('vr_minus_room_C', off('v'));
+    for (let k = 0; k < max(y => y.fan.length); k++) { add(`fan${k + 1}_pct`, at(y => (y.fan[k] || [])[0])); add(`fan${k + 1}_rpm`, at(y => (y.fan[k] || [])[1])); }
+    add('power_W', at(y => y.p)); add(scr ? 'hashrate_MHs' : 'hashrate_GHs', at(y => scr && y.h !== null ? +(y.h * 1000).toFixed(2) : y.h)); add('frequency_MHz', at(y => y.f)); add('voltage_mV', at(y => y.u));
+  });
+  return '\ufeff' + [cols.map(c => c[0]).join(';')].concat(rows.map(x => cols.map(c => n(c[1](x))).join(';'))).join('\r\n') + '\r\n';
+}
+// small ZIP writer (stored, no compression): files = [[name, text]]
+function zipOf(files) {
+  const te = new TextEncoder(), crcT = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+  const le = (...f) => { const b = new DataView(new ArrayBuffer(f.reduce((s, x) => s + x[1], 0))); let o = 0; for (const [v, z] of f) { z === 2 ? b.setUint16(o, v, true) : b.setUint32(o, v, true); o += z; } return new Uint8Array(b.buffer); };
+  const d = new Date(), tm = d.getHours() << 11 | d.getMinutes() << 5 | d.getSeconds() >> 1, dy = d.getFullYear() - 1980 << 9 | d.getMonth() + 1 << 5 | d.getDate();
+  const out = [], dir = []; let pos = 0;
+  for (const [name, text] of files) {
+    const nm = te.encode(name), data = te.encode(text); let c = 0xFFFFFFFF; for (const x of data) c = crcT[(c ^ x) & 255] ^ (c >>> 8); c = (c ^ 0xFFFFFFFF) >>> 0;
+    const info = [[20, 2], [0x0800, 2], [0, 2], [tm, 2], [dy, 2], [c, 4], [data.length, 4], [data.length, 4], [nm.length, 2], [0, 2]];
+    const head = le([0x04034b50, 4], ...info); out.push(head, nm, data);
+    dir.push(le([0x02014b50, 4], [20, 2], ...info, [0, 2], [0, 2], [0, 2], [0, 4], [pos, 4]), nm); pos += head.length + nm.length + data.length;
+  }
+  const size = dir.reduce((s, x) => s + x.length, 0);
+  return new Blob([...out, ...dir, le([0x06054b50, 4], [0, 2], [0, 2], [files.length, 2], [files.length, 2], [size, 4], [pos, 4], [0, 2])], { type: 'application/zip' });
+}
+// both reports and the raw data of every run (aborted ones too)
+async function coolZip() {
+  const names = {}, csv = [], runs = cl.j.runs.filter(r => !clActive(r));
+  for (const [i, r] of runs.entries()) {
+    const rows = (await dgGet('api/cool/raw?id=' + encodeURIComponent(r.id))).rows; if (!rows.length) continue;
+    const nm = clClean(r.title).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/[^\w-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
+    names[r.id] = `${String(i + 1).padStart(2, '0')}_${nm || 'run'}.csv`; csv.push([names[r.id], coolCsv(r, rows)]);
+  }
+  return zipOf([['Kuehltest_DE.md', coolMd('de', names)], ['Cooling-test_EN.md', coolMd('en', names)], ...csv]);
+}
+$('clCmpBox').onclick = async e => {
+  const l = e.target.dataset.x; if (!l || !clDone().length) return;
+  let blob; $('clZip').disabled = true;
+  try { blob = l === 'zip' ? await coolZip() : new Blob([coolMd(l)], { type: 'text/markdown;charset=utf-8' }); }
+  catch { cl.err = t('lg.error'); renderCool(); window.scrollTo(0, 0); return; } finally { $('clZip').disabled = false; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = l === 'zip' ? `miner-control-${lang === 'de' ? 'kuehltest' : 'cooling-test'}-${new Date().toISOString().slice(0, 10)}.zip` : l === 'de' ? 'Kuehltest_DE.md' : 'Cooling-test_EN.md';
+  document.body.appendChild(a); a.click(); a.remove();
+};
+
+// ---- buttons
+const clSay = s => { $('clMsg').textContent = s; $('clMsg').hidden = !s; };
+$('clMiner').onchange = e => { cl.miner = e.target.value; lsSet('mc.clMiner', cl.miner); cl.j = null; cl.rep = null; clSay(''); e.target.blur(); loadCool(); };
+$('clTest').value = lsGet('mc.clTest', '20'); $('clEval').value = lsGet('mc.clEval', '10');
+$('clGo').onclick = async () => {
+  if (cl.busy || !cl.j) return;
+  const room = parseFloat($('clRoom').value.trim().replace(',', '.'));
+  const body = { id: cl.j.miner, title: $('clName').value, room: /^[+-]?\d+([.,]\d+)?$/.test($('clRoom').value.trim()) ? room : null, testMin: +$('clTest').value, evalMin: +$('clEval').value, rep: cl.rep };
+  cl.busy = true; $('clGo').disabled = true; clSay('');
+  try {
+    const r = await (await fetch('api/cool/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) })).json();
+    if (r.error) clSay(t('cool.err.' + r.error));
+    else { cl.rep = null; $('clName').value = ''; lsSet('mc.clTest', body.testMin); lsSet('mc.clEval', body.evalMin); }
+  } catch { clSay(t('lg.error')); }
+  cl.busy = false; loadCool();
+};
+$('pageCool').addEventListener('click', async e => {
+  const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
+  const { a, id } = b.dataset, r = cl.j && cl.j.runs.find(x => x.id === id); if (!r) return;
+  if (a === 'rep') {
+    // same settings again; the room temperature may have changed, so it has to be entered
+    cl.rep = id; $('clName').value = r.title; $('clTest').value = r.testMin; $('clEval').value = r.evalMin; $('clRoom').value = '';
+    clSay(t('cool.repHint', { n: r.title })); $('clForm').scrollIntoView({ block: 'center' }); $('clRoom').focus(); return;
+  }
+  if (a === 'abort' || a === 'delete') {
+    // second click within 4 s confirms
+    const k = a + id; if (cl.sure !== k) { cl.sure = k; setTimeout(() => { if (cl.sure === k) { cl.sure = null; renderCool(); } }, 4000); return renderCool(); }
+    cl.sure = null;
+  }
+  try { await fetch('api/cool/' + a, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }), signal: AbortSignal.timeout(15000) }); } catch {}
+  loadCool();
+});
+
 applyLang(); setTab(); setPTab(); applyChart(); applyPChart(); setPage(page); loadState(); loadHistory(); loadUptime();
-setInterval(() => { if (page === 'pool') loadPoolHistory(); else if (page === 'log') loadLog(); else { loadHistory(); loadUptime(); } }, 60000);
+setInterval(() => { if (page === 'pool') loadPoolHistory(); else if (page === 'log') loadLog(); else if (page !== 'diag' && page !== 'cool') { loadHistory(); loadUptime(); } }, 60000);
 </script>
 </body>
 </html>

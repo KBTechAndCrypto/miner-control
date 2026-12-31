@@ -1,5 +1,40 @@
 # Changelog
 
+## 1.19.0 – 2026-12-31
+Collects all changes since 1.11.4 (the versions in between were not published separately).
+
+**New COOLING page: compare cooling setups**
+- Timed test runs with a name and the room temperature, e.g. "front open" / "front with grille". 20 minutes per run, the last 10 are evaluated (both adjustable).
+- Stability check: more than 1 °C drift in the evaluated part is shown as "not stable yet"; extend by 10 minutes or accept.
+- A run becomes invalid, with the reason, when the miner restarts, goes offline, is paused, or when frequency, voltage or fan % change.
+- Red warning, log entry and push from 75 °C (chip) or 85 °C (VR).
+- Comparison table, chart with all runs, export as ZIP (report in German and English, raw data as CSV) without IP, pool and wallet addresses.
+- Still read-only: nothing is changed on the miner. Guide: chapter 23.
+
+**New DIAGNOSIS page: every ASIC with its domains**
+- Shows where hashrate is missing, for miners that report these values (AxeOS with `hashrateMonitor`).
+- Works like a dashcam: the last 10 minutes stay in memory. Only when a domain drops below half of the usual value for 3 minutes, a recording is saved (at most 24 hours, the last 20 are kept). Can also be started by hand. CSV export. Guide: chapter 22.
+
+**Pool connections**
+- New panel on the MINER page: one row per miner and pool with ping, shares and "connected for". Guide: chapter 21.
+- Pool ping on the miner card, when the miner reports it.
+
+**Works with Pool Control (optional)**
+- Pool Control is a separate program that sits between miners and pools; it is not published yet and not part of this release. When it is running, Miner Control shows the real pool behind it on the miner card, in the pool connections and in the LOG, marked "via Pool Control".
+- Still read-only: pools are switched in Pool Control only. Without it everything stays as before. Guide: chapter 24.
+
+**Restart reason in the LOG**
+- After a restart the LOG shows why the miner restarted (power, software, panic, watchdog, brownout, ...), when the firmware reports it, and which pool it is connected to afterwards.
+- New LOG filter "Panic resets (n)" with the number for the chosen miner and period.
+
+**Display**
+- New app icon.
+- Phone: the page buttons fit the screen width with all pages visible.
+- Small hashrates are kept with more decimals in the history.
+- Custom themes: several local themes can bring their own stylesheet.
+
+**Updating:** `app/cool.js`, `app/diag.js` and `app/poolctl.js` are new. Copy the whole `app` folder, otherwise the program does not start. Settings and data are kept.
+
 ## 1.11.4 – 2026-12-13
 Collects all changes since 1.7.1 (1.8.0 – 1.11.4 were not published separately).
 

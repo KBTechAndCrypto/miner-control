@@ -38,8 +38,9 @@
     extraCls.forEach(c => html.classList.remove(c));
     extraCls = String(p.cls || '').split(/\s+/).filter(Boolean);
     extraCls.forEach(c => html.classList.add(c));
-    if (p.css && !document.getElementById('mcPrivCss')) {
-      const l = document.createElement('link'); l.id = 'mcPrivCss'; l.rel = 'stylesheet'; l.href = p.css;
+    // each stylesheet is loaded once (several private themes may bring different files)
+    if (p.css && ![...document.querySelectorAll('link[data-mc-css]')].some(x => x.dataset.mcCss === p.css)) {
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = p.css; l.dataset.mcCss = p.css;
       document.head.appendChild(l);
     }
     document.documentElement.dataset.theme = name;

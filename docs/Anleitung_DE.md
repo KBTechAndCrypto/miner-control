@@ -330,7 +330,7 @@ Die Zählung beginnt mit Version 1.5.0; ältere Zeiten sind „unbekannt“. Dat
 
 Oben über **LOG** (neben MINER und POOL) siehst du alle Einträge der letzten 30 Tage.
 
-- **Filter:** Miner (alle, ein bestimmter Miner oder Pool), Art (Ausfälle, Warnungen, wieder online, Neustarts, Blockfunde, Best Difficulty) und Zeitraum (24 h, 7 Tage, 30 Tage). Die Auswahl merkt sich der Browser.
+- **Filter:** Miner (alle, ein bestimmter Miner oder Pool), Art (Ausfälle, Warnungen, wieder online, Neustarts, Panic-Resets, Blockfunde, Best Difficulty) und Zeitraum (24 h, 7 Tage, 30 Tage). Die Auswahl merkt sich der Browser.
 - **Übersicht:** ein Raster passend zum Zeitraum – 24 h (heute und gestern), 7 oder 30 Tage (Zeilen) mal 24 Stunden (Spalten). Grün = keine Ausfälle, gelb = teilweise, rot = überwiegend ausgefallen, weißer Punkt = Neustart. Bei „Alle Miner“ zählt pro Stunde der schlechteste Miner. So siehst du auf einen Blick, ob Ausfälle immer zur gleichen Uhrzeit passieren.
 - **Stunde anklicken:** zeigt nur die Einträge dieser Stunde. Nochmal klicken oder auf das ✕ am Filter, um alles zu sehen.
 - **⬇ CSV:** lädt die angezeigten Einträge als Tabelle herunter (öffnet sich in Excel oder LibreOffice).
@@ -362,6 +362,18 @@ Das Dashboard merkt sich, mit welchem Pool jeder Miner verbunden ist, und schrei
 
 Eine Änderung muss bei **zwei Abfragen hintereinander** zu sehen sein – ein kurzer Aussetzer erzeugt keinen Eintrag. Auf der Seite LOG gibt es dafür die Art **„Pool-Wechsel der Miner“**. Ändert sich der Pool, während das Dashboard aus ist, wird das beim nächsten Start nachgetragen.
 
+**Neustarts mit Grund:** Nach einem Neustart steht im LOG, wie lange der Miner bis zum Hashen gebraucht hat, **warum** er neu gestartet ist und mit welchem Pool er danach verbunden ist. Den Grund meldet die Firmware des Miners; ältere Versionen liefern ihn nicht, dann fehlt die Zeile. Mögliche Gründe:
+
+- **Strom eingeschaltet:** Stecker, Netzteil oder Stromausfall
+- **durch die Software:** Neustart über die Oberfläche, nach einem Update oder von der Firmware selbst ausgelöst
+- **Absturz der Firmware (Panic)** oder **Watchdog:** Fehler in der Firmware; wiederholt er sich, lohnt sich ein Support-Export
+- **Unterspannung oder Spannungseinbruch:** Netzteil oder Kabel prüfen
+- **Hardware-Reset:** Reset-Taste oder Reset-Pin
+
+**Panic-Resets zählen:** Unter **Art** steht hinter „Panic-Resets“ gleich die Anzahl für den gewählten Miner und Zeitraum, z. B. „Panic-Resets (3)“. Ausgewählt zeigt die Liste nur diese Abstürze. Watchdog-Neustarts zählen nicht dazu, sie stehen weiter unter „Neustarts“.
+
+---
+
 ## 19. Support-Export (Bericht für den Hersteller-Support)
 
 Auf der Seite **LOG** neben „CSV“: **🧾 Support-Export**. Er nimmt den gerade gewählten **Miner und Zeitraum** (auch eine angeklickte Stunde) und erstellt einen Bericht für ein Support-Ticket – **immer auf Englisch**, damit jeder Support ihn lesen kann.
@@ -386,4 +398,86 @@ Manche Miner haben LAN **und** WLAN, z. B. der LuckyAxe B401: Fällt das Kabel a
 - Sicherheit: Unter der zweiten Adresse muss **derselbe Hostname** antworten. Antwortet dort ein anderes Gerät, zählt das nicht („unter der zweiten Adresse antwortet ein anderes Gerät“).
 
 **Tipp:** In der Fritzbox beiden Zugängen eine feste Adresse geben (*Heimnetz → Netzwerk → Gerät bearbeiten → „Diesem Netzwerkgerät immer die gleiche IPv4-Adresse zuweisen“*). Die Fritzbox sieht LAN und WLAN als zwei Geräte, weil beide eine eigene MAC-Adresse haben.
+
+---
+
+## 21. Pool-Verbindungen
+
+Die Kachel **Pool-Verbindungen** auf der Seite MINER zeigt auf einen Blick, welcher Miner gerade auf welchem Pool läuft. Ein Klick auf die Überschrift klappt sie auf oder zu.
+
+- **Eine Zeile pro Miner und Pool.** Bei Dual-Pool gibt es zwei Zeilen mit dem jeweiligen Anteil.
+- **Punkt:** normal = verbunden, orange = Ersatzpool (Fallback), rot = getrennt oder Miner offline.
+- **Ping:** Antwortzeit des Pools, wie der Miner sie meldet. „-“ heißt: Der Miner liefert keinen Wert.
+- **Shares:** angenommen / abgelehnt seit dem letzten Start des Miners.
+- **Verbunden seit:** zählt ab dem Start des Miners oder ab dem letzten Pool-Wechsel, den Miner Control gesehen hat.
+- Am Handy steht der Pool unter dem Namen; „Anteil“ und „verbunden seit“ sind dort ausgeblendet.
+
+---
+
+## 22. Seite DIAGNOSE – ASICs und Domains
+
+Die Seite **DIAGNOSE** zeigt bei Minern, die diese Werte liefern (AxeOS mit `hashrateMonitor`), jeden **ASIC mit seinen Domains**. So siehst du, *wo* Hashrate fehlt. Liefert kein Miner die Werte, gibt es den Knopf nicht.
+
+**Wie eine Dashcam:**
+- Die letzten **10 Minuten** liegen nur im Arbeitsspeicher und werden laufend überschrieben. Solange alles läuft, wird nichts gespeichert.
+- Liefert eine Domain **3 Minuten lang weniger als die Hälfte** des Üblichen, kommt eine Meldung (LOG, Push-Art „Warnungen“). Die 10 Minuten davor werden gespeichert und die Aufzeichnung läuft weiter.
+- Sie endet, wenn 10 Minuten alles normal war, spätestens nach 24 Stunden. Du kannst sie auch von Hand starten und stoppen.
+
+**Was aufgezeichnet wird:** Hashrate und Fehlerzähler je ASIC, alle Domains, Kern- und Eingangsspannung, Leistung, Takt, Temperaturen, Lüfter. In den ersten 10 Minuten jede Abfrage, danach ein Wert pro Minute. Bei einem Miner mit 4 ASICs sind das etwa **0,4 MB in 24 Stunden**.
+
+**Ansehen:** ANSEHEN springt zum Moment des Ausfalls, mit dem Regler gehst du davor und danach. **CSV** ist für Excel. Behalten werden die letzten 20 Aufzeichnungen (`data/diag/`).
+
+**Gut zu wissen:**
+- Als „üblich“ gilt der Mittelwert (Median) aller Domains. Sind die meisten gleichzeitig ausgefallen, zählt das Soll des Miners.
+- Nicht geprüft wird bei Pause, im Overheat-Modus und in den ersten 5 Minuten nach einem Neustart.
+- Spannungseinbrüche, die kürzer sind als der Abfrage-Abstand (Standard 10 s), können fehlen. Die Spannung gilt für den ganzen Miner, nicht pro Domain.
+- Nach einem Neustart von Miner Control ist der 10-Minuten-Speicher leer. Eine laufende Aufzeichnung geht weiter.
+
+---
+
+## 23. Seite KÜHLTEST – Umbauten vergleichen
+
+Die Seite **KÜHLTEST** misst, was ein Umbau an der Kühlung bringt, zum Beispiel „Front offen“, „Front ohne Gitter“ und „Front mit Gitter“. Miner Control **liest dabei nur** und verstellt nichts am Miner.
+
+**So geht es:**
+1. **Lüfter am Miner fest einstellen.** Im Automatikbetrieb regelt er nach, und jede Änderung macht den Durchgang ungültig. Die Seite warnt davor.
+2. Miner wählen, Namen und Raumtemperatur eintragen, **TEST STARTEN**. Der Test läuft auf dem Server, die Seite darf zu.
+3. Im laufenden Betrieb umbauen und den nächsten Durchgang starten.
+
+**Ablauf:** Ein Durchgang dauert 20 min, ausgewertet werden die letzten 10 min (beides einstellbar). Ändert sich die Chip-Temperatur in diesem Teil um mehr als 1 °C in eine Richtung, steht dort **„Noch nicht stabil“**. Dann kannst du um 10 min verlängern oder das Ergebnis so übernehmen. Ohne Antwort endet der Durchgang nach 30 min als „nicht stabil“.
+
+**Ungültig** wird ein Durchgang, wenn der Miner neu startet, länger als 1 min nicht antwortet, pausiert oder sich Frequenz, Spannung oder Lüfter-% ändern. Der Grund steht dabei. Kurze Aussetzer zählen nicht.
+
+**Zu heiß:** Ab 75 °C am Chip oder 85 °C am VR kommt eine rote Warnung auf der Seite, dazu ein Eintrag im LOG und eine Push-Meldung (Art „Warnungen“). Miner Control schaltet den Miner **nicht** ab.
+
+**Auswertung:** Diagramm mit allen Durchgängen übereinander und eine Tabelle mit Mittelwert, Minimum, Maximum und dem Unterschied zum **ersten gültigen Durchgang**. „keine Daten“ heißt: Der Miner liefert diesen Wert nicht.
+
+**Wiederholen:** übernimmt Name und Zeiten, die Raumtemperatur trägst du neu ein. Der neue Durchgang steht direkt hinter dem alten. Löschst du den alten, rückt der neue an seine Stelle.
+
+**Export:** **ALLES ALS ZIP** enthält den Bericht auf Deutsch und Englisch (`.md`) und die Rohdaten jedes Durchgangs als `.csv`. IP-, Pool- und Wallet-Adressen sind nicht enthalten, auch nicht, wenn sie in einem Namen stehen.
+
+**Gut zu wissen:**
+- Durchgänge bleiben gespeichert, bis du sie löschst (`data/cool/`, etwa 35 KB pro 20 min).
+- Startet Miner Control mitten im Test neu, läuft der Durchgang weiter, wenn die Pause kürzer als 1 min war.
+- Liefert der Miner die eingestellte Spannung nicht, wird die gemessene überwacht. Änderungen bis 12 mV fallen dann nicht auf.
+
+---
+
+## 24. Pool Control: den echten Pool anzeigen
+
+Läuft ein Miner über **Pool Control**, kennt er selbst nur die Adresse deines Servers. Miner Control holt sich den echten Pool dazu, **nur lesend**.
+
+Pool Control ist ein eigenes, optionales Programm und noch nicht veröffentlicht. Miner Control braucht es nicht.
+
+- **Miner-Karte (DETAILS) und Pool-Verbindungen:** Name und Coin des echten Pools, seine Antwortzeit und „über Pool Control“. Läuft der Ersatzpool, steht das orange dabei. Beim Drüberfahren siehst du Adresse und Port.
+- **POOL CONTROL ↗** auf der Karte öffnet Pool Control. Umgeschaltet wird nur dort.
+- **LOG und Push:** Alle Einträge nennen den echten Pool mit dem Zusatz „(Pool Control)“. Eigene Meldungen: Pool gewechselt, Ersatzpool aktiv, wieder auf dem Hauptpool, Pool Control nicht erreichbar (nach 1 Minute) und wieder erreichbar.
+- **Am Pool angenommen:** vergleicht die Hashrate des Miners mit dem, was der Pool annimmt (Mittel bis 60 Minuten, sichtbar nach etwa 20 Minuten). Eine Warnung kommt frühestens nach rund 40 Minuten, wenn deutlich weniger als 75 % ankommen.
+
+**Ohne Pool Control** (nicht installiert, gestoppt oder keine Antwort) zeigt Miner Control den Pool, den der Miner meldet, wie bisher.
+
+**Einstellen:** Auf demselben Server ist nichts nötig. Sonst unter **⚙ EINSTELLUNGEN → Pool Control** die Adresse eintragen, `aus` schaltet die Abfrage ab. Hat Pool Control ein Passwort, kommt es als Variable `MC_POOLCONTROL_PASSWORD` in den Stack von Miner Control.
+
+Zugeordnet wird über den Port, jeder Eintrag in Pool Control hat einen eigenen. Wallets und Pool-Passwörter übernimmt Miner Control nicht.
+
 

@@ -13,6 +13,9 @@ const push = require('./push');
 const i18n = require('./public/i18n.js');
 const scan = require('./scan');
 const uptime = require('./uptime');
+const diag = require('./diag');
+const cool = require('./cool');
+const poolctl = require('./poolctl');
 
 const [NODE_MAJOR] = process.versions.node.split('.').map(Number);
 if (NODE_MAJOR < 18) { console.error(`Miner Control needs Node.js 18 or newer (found ${process.versions.node}).`); process.exit(1); }
@@ -30,7 +33,7 @@ const FETCH_TIMEOUT_MS = 5000;
 
 const PROFILE_NAMES = { 0: '🍃 ECO', 1: '⚖️ Normal', 2: '⚡ Power', 3: '⚙️ Custom', 4: '🌙 Silent' };
 
-const APP_VERSION = '1.11.4';   // shown in the support export
+const APP_VERSION = '1.19.0';   // shown in the support export
 const DEFAULT_LANG = i18n.normalise(process.env.MC_LANG) || 'de';
 
 const DEFAULT_CONFIG = {
@@ -41,6 +44,7 @@ const DEFAULT_CONFIG = {
   retentionDays: 30,
   alerts: { asicTemp: 70, vrTemp: 85, hashPct: 80, offlineMin: 2, minVinPct: 93 },
   push: { block: true, offline: true, warn: true, online: true, pool: true, best: true, cooldownMin: 15, v: 2 },
+  poolControl: { url: '' },   // Pool Control: '' = same server, 'off', or its address
   miners: []
 };
 
@@ -66,6 +70,7 @@ const oldPush = !config.push || config.push.v !== 2;
 config.push = Object.assign({}, DEFAULT_CONFIG.push, config.push || {});
 if (oldPush) { config.push.best = true; config.push.v = 2; }
 if (!Array.isArray(config.miners)) config.miners = [];
+config.poolControl = { url: poolctl.cleanUrl(config.poolControl && config.poolControl.url) || '' };
 writeJson(CONFIG_FILE, config);
 
 // store: events + per-miner trackers (best diff, block count) that survive restarts
@@ -91,6 +96,11 @@ function fmtSecs(s) { return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${St
 
 function addEvent(level, minerId, k, a, src = 'miner') {
   const m = allMiners().find(x => x.id === minerId);
+  // pools behind Pool Control: the log names the real pool, not the address of the server
+  if (src === 'miner' && a && (a.pool || a.old)) {
+    a = { ...a };
+    for (const f of ['pool', 'old']) if (a[f]) a[f] = poolctl.label(a[f], m ? addrsOf(m) : []);
+  }
   const text = T(k, a);
   store.events.unshift({ t: Date.now(), level, id: m ? m.id : '', miner: m ? m.name : '', k, a, text, src });
   if (store.events.length > MAX_EVENTS) store.events.length = MAX_EVENTS;
@@ -128,6 +138,40 @@ function notify(level, miner, text, src, k, a) {
 // ---------- normalise AxeOS JSON into one compact shape ----------
 const num = v => (typeof v === 'number' && isFinite(v) ? v : null);
 
+// pool response time in ms from the miner (0 or missing = no value)
+function pingOf(...vals) {
+  for (const v of vals) { const n = num(v); if (n !== null && n > 0 && n < 60000) return +n.toFixed(1); }
+  return null;
+}
+
+// why the miner started last, as reported by its firmware (AxeOS: resetReason, NerdQAxe: lastResetReason,
+// others: reset_reason). Empty when the firmware does not report it.
+const resetOf = j => String(j.resetReason || j.lastResetReason || j.reset_reason || '').trim().slice(0, 80);
+// the ESP reset texts differ per firmware; known ones get a translated name (rst.*), the original stays visible
+function resetKey(txt) {
+  const r = [[/brown|glitch/i, 'brownout'], [/panic|exception/i, 'panic'], [/watchdog|wdt/i, 'wdt'], [/power/i, 'power'],
+    [/deep/i, 'sleep'], [/software|esp_restart|\bsw\b/i, 'sw'], [/extern|\bpin\b|\bext\b/i, 'ext']].find(x => x[0].test(txt));
+  return r ? r[1] : 'other';
+}
+// log entries after a restart: when / how long it took and why, then the pools it is connected to again
+function logRestart(id, d, u, quiet) {
+  if (!u.restart && !u.booted && !u.slow) return;
+  if (!quiet) {
+    if (u.restart) addEvent('note', id, 'ev.restart', { min: Math.max(0, Math.round((Date.now() - u.restart) / 60000)) });
+    if (u.booted) addEvent('note', id, 'ev.restartBoot', { d: fmtSecs(u.booted.s) });
+    if (u.slow) addEvent('note', id, 'ev.restartSlow', {});
+    // the reason once per restart (a slow start is followed by 'booted' later)
+    const t = store.track[id] || (store.track[id] = {}), boot = Date.now() - (d.uptime || 0) * 1000;
+    if (d.reset && !(t.rstBoot && Math.abs(boot - t.rstBoot) < 60000)) {
+      t.rstBoot = boot; storeDirty = true;
+      addEvent('note', id, 'ev.reset', { rst: resetKey(d.reset), txt: d.reset });
+    }
+  }
+  if (u.slow) return;
+  const up = (d.pools || []).filter(p => p.connected !== false).map(p => p.host);
+  if (up.length) addEvent('note', id, 'ev.poolAgain', { pool: up.join(' + ') });
+}
+
 function normalise(j) {
   const temps = [j.temp, j.temp2, j.temp3, j.temp4].map(num).filter(v => v !== null && v > 0 && v < 150);
   // AxeOS reports mV; 0 means 'no reading yet' (e.g. right after a restart), not 0 V
@@ -150,13 +194,15 @@ function normalise(j) {
   let pools = [];
   if (Array.isArray(j.poolStats) && j.poolStats.length && j.dualPool) {
     const bal = num(j.poolBalance);
+    const sp = j.stratum && Array.isArray(j.stratum.pools) ? j.stratum.pools : [];
     pools = j.poolStats.map((p, i) => {
       let share = num(p.effectiveBalance);
       if (share === null || share < 0 || share > 100) share = bal !== null ? (i === 0 ? bal : 100 - bal) : null;
       return {
         host: p.url ? `${p.url}:${p.port}` : `Pool ${i + 1}`,
         connected: !!p.connected, accepted: num(p.sharesAccepted) || 0,
-        rejected: num(p.sharesRejected) || 0, share
+        rejected: num(p.sharesRejected) || 0, share,
+        ping: pingOf(p.responseTime, sp[i] && sp[i].pingRtt)
       };
     });
   } else {
@@ -165,7 +211,8 @@ function normalise(j) {
     const port = fb ? j.fallbackStratumPort : j.stratumPort;
     pools = [{
       host: url ? `${url}:${port}` : 'Pool', fallback: fb, connected: true,
-      accepted: num(j.sharesAccepted) || 0, rejected: num(j.sharesRejected) || 0, share: 100
+      accepted: num(j.sharesAccepted) || 0, rejected: num(j.sharesRejected) || 0, share: 100,
+      ping: pingOf(j.responseTime)
     }];
   }
 
@@ -188,7 +235,9 @@ function normalise(j) {
     vrTemp: num(j.vrTemp) !== null && j.vrTemp >= 0 ? j.vrTemp : null,    // -1 = no reading
     freq: num(j.frequency),
     vcore: num(j.coreVoltageActual) || num(j.coreVoltage),   // mV
+    freqSet: num(j.frequency), vcoreSet: num(j.coreVoltage),  // configured values (cooling tests notice a change)
     errorPct: num(j.errorPercentage),
+    asics: diag.parse(j.hashrateMonitor),        // hashrate per ASIC and domain, null = not reported
     fans, pools, rejectedReasons,
     accepted: num(j.sharesAccepted) || 0,
     rejected: num(j.sharesRejected) || 0,
@@ -197,7 +246,7 @@ function normalise(j) {
     blocksTotal: num(j.blocksFoundTotal),
     lastBlockTime: num(j.lastBlockTime),
     blockFound: !!j.blockFound,
-    uptime: num(j.uptimeSeconds),
+    uptime: num(j.uptimeSeconds), reset: resetOf(j),
     profile: j.profile !== undefined && PROFILE_NAMES[j.profile] ? PROFILE_NAMES[j.profile] : null,
     oc: !!j.overclockEnabled,
     paused: !!j.miningPaused,
@@ -237,6 +286,25 @@ function poolState(d) {
   const ps = d.pools || [];
   return { dual: ps.length > 1, pools: ps.map(p => ({ host: p.host, fb: !!p.fallback, up: p.connected !== false })) };
 }
+// "connected since" per pool, kept in store.track[id].since = {host: ms}. A pool that is up keeps its time;
+// a new, changed or reconnected pool starts now; after a miner restart all pools start at boot time.
+// On the very first sight of a miner the boot time is the best guess. Written into d.pools[].since.
+function trackPoolSince(id, d) {
+  const t = store.track[id] || (store.track[id] = {});
+  const now = Date.now(), up = d.uptime, boot = up !== null && up !== undefined ? now - up * 1000 : now;
+  const old = t.since || null, restarted = old && t.sinceUp !== undefined && up !== null && up < t.sinceUp;
+  const next = {};
+  for (const p of d.pools || []) {
+    if (p.connected === false) continue;
+    const key = p.host + (p.fallback ? '#fb' : '');
+    // never earlier than the last boot (the miner may have restarted while the dashboard was off)
+    next[key] = !old || restarted ? boot : !old[key] ? now : boot > old[key] + 60000 ? boot : old[key];
+    p.since = next[key];
+  }
+  if (JSON.stringify(next) !== JSON.stringify(old)) { t.since = next; storeDirty = true; }
+  t.sinceUp = up;
+}
+
 function checkPools(m, st, d) {
   const now = poolState(d), sig = JSON.stringify(now);
   const t = store.track[m.id] || (store.track[m.id] = {});
@@ -296,7 +364,7 @@ function addSample(id, d) {
 function flushBucket(id) {
   const b = bucket[id];
   if (!b || !b.n) { delete bucket[id]; return; }
-  (history[id] || (history[id] = [])).push([b.minute, +(b.hash / b.n).toFixed(1), +(b.power / b.n).toFixed(1), +b.temp.toFixed(1)]);
+  (history[id] || (history[id] = [])).push([b.minute, +(b.hash / b.n).toFixed(b.hash / b.n < 10 ? 4 : 1), +(b.power / b.n).toFixed(1), +b.temp.toFixed(1)]);
   delete bucket[id];
 }
 function pruneHistory() {
@@ -311,6 +379,7 @@ function pruneHistory() {
 }
 
 function allMiners() { return config.miners; }
+const coolMiners = allMiners;
 
 // ---------- share totals that survive miner restarts ----------
 // AxeOS counts accepted/rejected shares only since its last boot. Miner Control keeps its own total per miner:
@@ -368,15 +437,17 @@ async function pollMiner(m) {
     if (!st.online && st.everSeen) addEvent('ok', m.id, 'ev.online', {});
     st.online = true; st.everSeen = true; st.lastSeen = Date.now(); st.lastError = ''; st.data = d;
     checkEvents(m, d);
-    checkAlerts(m, st, d, firstPoll);
+    checkAlerts(m, st, d, firstPoll, poolctl.alerts(m.id));
+    const fault = diag.poll(m, d);            // logs its own events; here only the warning on the card
+    if (fault) st.alerts.set('alert.diag', { k: fault.dead ? 'alert.diagDead' : 'alert.diagWeak', a: { x: fault.x } });
+    cool.poll(m.id, [{ n: '', uid: m.id, d }]);
+    trackPoolSince(m.id, d);
     checkPools(m, st, d);
     trackShares(m, d);
     addSample(m.id, d);
     const u = uptime.poll(m.id, d);
     // restarts are only logged, not pushed (they may have been done on purpose)
-    if (u.restart) addEvent('note', m.id, 'ev.restart', { min: Math.max(0, Math.round((Date.now() - u.restart) / 60000)) });
-    if (u.booted) addEvent('note', m.id, 'ev.restartBoot', { d: fmtSecs(u.booted.s) });
-    if (u.slow) addEvent('note', m.id, 'ev.restartSlow', {});
+    logRestart(m.id, d, u);
   } catch (e) {
     uptime.poll(m.id, null);
     st.lastError = e.name === 'TimeoutError' ? 'TIMEOUT' : (e.cause && e.cause.code) || e.message;   // codes are translated on display
@@ -391,7 +462,12 @@ async function pollMiner(m) {
 
 let pollTimer = null;
 async function pollAll() {
-  await Promise.all([...config.miners.map(pollMiner), pool.poll().catch(e => console.log('pool:', e.message))]);
+  // Pool Control first, so log entries of this round name the current pool (never wait long for it)
+  await Promise.race([poolctl.poll().catch(e => console.log('poolctl:', e.message)), new Promise(r => setTimeout(r, 1000))]);
+  const jobs = [...config.miners.map(pollMiner), pool.poll().catch(e => console.log('pool:', e.message))];
+  await Promise.all(jobs);
+  poolctl.check(allMiners().filter(m => live[m.id] && live[m.id].online && live[m.id].data)
+    .map(m => ({ id: m.id, d: live[m.id].data, addrs: addrsOf(m) })));
   if (storeDirty) { writeJson(STORE_FILE, store); storeDirty = false; }
 }
 function schedule() {
@@ -407,6 +483,7 @@ setInterval(() => {
   pruneHistory();
   writeJson(HISTORY_FILE, history);
   uptime.tick(allMiners().map(m => m.id));
+  diag.tick(config.miners.map(m => m.id));
   pruneEvents();
 }, 60000);
 
@@ -418,19 +495,23 @@ function pruneEvents() {
   if (n !== store.events.length) { store.events.length = n; storeDirty = true; }
 }
 
-// event log with filters for the log viewer: miner = all | pool | <id>, level = all | <level>, days, from/to (ms)
+// restart whose reason was a firmware crash (own entry in the log filter)
+const isPanic = e => e.k === 'ev.reset' && !!e.a && e.a.rst === 'panic';
+// event log with filters for the log viewer: miner = all | pool | <id>, level = all | pools | panic | <level>, days, from/to (ms)
 function eventsFor(q) {
   const days = Math.min(EVENT_DAYS, Math.max(1, Number(q.get('days')) || EVENT_DAYS));
   const from = Math.max(Number(q.get('from')) || 0, Date.now() - days * 86400000);
   const to = Number(q.get('to')) || Infinity;
   const miner = q.get('miner') || 'all', level = q.get('level') || 'all';
   const m = allMiners().find(x => x.id === miner);
-  const list = store.events.filter(e => e.t >= from && e.t < to
-    // 'pools' = the pool-change entries of the miners (fallback, lost/back, changed)
-    && (level === 'all' || (level === 'pools' ? e.src !== 'pool' && /^ev\.pool[A-Z]/.test(e.k || '') : e.level === level))
+  const sel = store.events.filter(e => e.t >= from && e.t < to
     && (miner === 'all' || (miner === 'pool' ? e.src === 'pool'
       : e.src !== 'pool' && (e.id ? e.id === miner : !!m && e.miner === m.name))));
-  return { total: list.length, events: list.slice(0, 3000) };
+  // 'pools' = the pool-change entries of the miners (fallback, lost/back, changed), 'panic' = restarts by a firmware crash
+  const list = level === 'all' ? sel : sel.filter(e => level === 'pools' ? e.src !== 'pool' && /^ev\.pool[A-Z]/.test(e.k || '')
+    : level === 'panic' ? isPanic(e) : e.level === level);
+  // panic: always counted for the chosen miner and period, whatever kind is shown
+  return { total: list.length, events: list.slice(0, 3000), panic: sel.filter(isPanic).length };
 }
 
 // Support export: everything a manufacturer's support needs for one miner (or all) and a time window,
@@ -486,7 +567,7 @@ function historyFor(range) {
       const i = Math.floor((p[0] - start) / step);
       if (i >= 0 && i < n) { sum[i] += p[1]; cnt[i]++; }
     }
-    series[m.id] = sum.map((s, i) => (cnt[i] ? +(s / cnt[i]).toFixed(1) : null));
+    series[m.id] = sum.map((s, i) => (cnt[i] ? +(s / cnt[i]).toFixed(s / cnt[i] < 10 ? 4 : 1) : null));
     const f = series[m.id].findIndex(v => v !== null);
     if (f >= 0 && f < first) first = f;
   }
@@ -507,6 +588,7 @@ function stateJson() {
     alerts: config.alerts,
     retentionDays: config.retentionDays,
     pool: pool.info(),          // { available, dir } - the POOL page is hidden without ckpool
+    poolctl: poolctl.info(),    // { status } - for the settings
     now: Date.now(),
     miners: allMiners().map(m => {
       const st = live[m.id] || {};
@@ -517,7 +599,7 @@ function stateJson() {
         online: !!st.online, lastSeen: st.lastSeen || 0, lastError: st.lastError || '',
         alerts: st.alerts ? [...st.alerts.values()] : [],
         shares: sharesOf(m),       // total since Miner Control tracks it (survives restarts)
-        data: st.data || null
+        data: poolctl.overlay(m.id, st.data, addrsOf(m)) || null
       };
     }),
     events: store.events.slice(0, 100)
@@ -594,6 +676,7 @@ function cleanConfig(body) {
       cooldownMin: Math.round(n(body.push && body.push.cooldownMin, 0, 1440, config.push.cooldownMin)), v: 2
     },
     pool: { name: String((body.pool && body.pool.name) || (config.pool && config.pool.name) || '').slice(0, 40), coin: String((body.pool && body.pool.coin) || (config.pool && config.pool.coin) || 'BCH').slice(0, 10).toUpperCase(), hideDays: Math.round(n(body.pool && body.pool.hideDays, 0, 365, (config.pool && config.pool.hideDays) ?? 7)) },
+    poolControl: { url: (body.poolControl ? poolctl.cleanUrl(body.poolControl.url) : null) ?? config.poolControl.url },
     miners: []
   };
   const list = Array.isArray(body.miners) ? body.miners.slice(0, 20) : [];
@@ -678,6 +761,43 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
+  // diagnosis page: state of one miner + list of recordings, one recording, start / stop / delete
+  if (req.method === 'GET' && url.pathname === '/api/diag') return send(res, 200, 'application/json', JSON.stringify({ now: Date.now(), ...diag.live(url.searchParams.get('miner') || ''), recs: diag.list() }));
+  if (req.method === 'GET' && url.pathname === '/api/diag/rec') {
+    const r = diag.rows(url.searchParams.get('id') || '');
+    return r ? send(res, 200, 'application/json', JSON.stringify(r)) : send(res, 404, 'application/json', '{"error":"NOT_FOUND"}');
+  }
+  if (req.method === 'POST' && /^\/api\/diag\/(start|stop|delete)$/.test(url.pathname)) {
+    let body = '';
+    req.on('data', c => { body += c; if (body.length > 1024) req.destroy(); });
+    req.on('end', () => {
+      let j = {}; try { j = JSON.parse(body || '{}') || {}; } catch {}
+      const what = url.pathname.split('/').pop(), id = String(j.id || '');
+      const m = config.miners.find(x => x.id === id);
+      const ok = what === 'start' ? !!(m && live[id] && live[id].data && live[id].data.asics && diag.startManual(m, j.hours))
+        : what === 'stop' ? diag.stopManual(id) : diag.remove(id);
+      send(res, ok ? 200 : 409, 'application/json', JSON.stringify({ ok }));
+    });
+    return;
+  }
+  // cooling tests: state of one miner + its runs, curve / raw data of one run, buttons (nothing is sent to the miner)
+  if (req.method === 'GET' && url.pathname === '/api/cool') return send(res, 200, 'application/json', JSON.stringify(cool.state(url.searchParams.get('miner') || '')));
+  if (req.method === 'GET' && /^\/api\/cool\/(curve|raw)$/.test(url.pathname)) {
+    const r = (url.pathname.endsWith('raw') ? cool.raw : cool.curve)(url.searchParams.get('id') || '');
+    return r ? send(res, 200, 'application/json', JSON.stringify(r)) : send(res, 404, 'application/json', '{"error":"NOT_FOUND"}');
+  }
+  if (req.method === 'POST' && /^\/api\/cool\/(start|abort|extend|accept|delete)$/.test(url.pathname)) {
+    let body = '';
+    req.on('data', c => { body += c; if (body.length > 2048) req.destroy(); });
+    req.on('end', () => {
+      let j = {}; try { j = JSON.parse(body || '{}') || {}; } catch {}
+      const what = url.pathname.split('/').pop(), id = String(j.id || '');
+      if (what !== 'start') { const ok = cool.act(what, id); return send(res, ok ? 200 : 409, 'application/json', JSON.stringify({ ok })); }
+      const m = coolMiners().find(x => x.id === id), r = m ? cool.start(m, j) : { error: 'OFFLINE' };
+      send(res, r.error ? 409 : 200, 'application/json', JSON.stringify(r));
+    });
+    return;
+  }
   if (req.method === 'GET' && url.pathname === '/api/pool') return send(res, 200, 'application/json', JSON.stringify(pool.state()));
   if (req.method === 'GET' && url.pathname === '/api/pool/history') return send(res, 200, 'application/json', JSON.stringify(pool.history(url.searchParams.get('range'))));
   if (req.method === 'GET' && url.pathname === '/api/summary') return send(res, 200, 'application/json', JSON.stringify(summaryJson()));
@@ -712,7 +832,7 @@ const server = http.createServer((req, res) => {
 
 function shutdown() {
   for (const id of Object.keys(bucket)) flushBucket(id);
-  try { writeJson(HISTORY_FILE, history); writeJson(STORE_FILE, store); uptime.tick(allMiners().map(m => m.id)); } catch {}
+  try { writeJson(HISTORY_FILE, history); writeJson(STORE_FILE, store); uptime.tick(allMiners().map(m => m.id)); diag.tick(config.miners.map(m => m.id)); } catch {}
   process.exit(0);
 }
 process.on('SIGTERM', shutdown);
@@ -720,6 +840,9 @@ process.on('SIGINT', shutdown);
 
 push.init(DATA_DIR);
 uptime.init(DATA_DIR);
+cool.init({ dataDir: DATA_DIR, addEvent, pollMs: () => config.pollSeconds * 1000, miners: coolMiners });
+diag.init({ dataDir: DATA_DIR, addEvent, pollMs: () => config.pollSeconds * 1000 });
+poolctl.init({ store, addEvent, markDirty: () => { storeDirty = true; }, getConfig: () => config });
 pool.init({ store, addEvent, markDirty: () => { storeDirty = true; }, getConfig: () => config, dataDir: DATA_DIR });
 server.listen(PORT, () => console.log(`Miner Control listening on port ${PORT}, ${config.miners.length} miner(s) configured, data in ${DATA_DIR}`));
 schedule();

@@ -330,7 +330,7 @@ Counting starts with version 1.5.0; earlier times are “unknown”. Data: `data
 
 At the top under **LOG** (next to MINER and POOL) you see all entries of the last 30 days.
 
-- **Filters:** miner (all, one miner or pool), kind (outages, warnings, back online, restarts, blocks found, best difficulty) and period (24 h, 7 days, 30 days). The browser remembers your choice.
+- **Filters:** miner (all, one miner or pool), kind (outages, warnings, back online, restarts, panic resets, blocks found, best difficulty) and period (24 h, 7 days, 30 days). The browser remembers your choice.
 - **Overview:** a grid matching the period – 24 h (today and yesterday), 7 or 30 days (rows) by 24 hours (columns). Green = no outages, yellow = partly, red = mostly down, white dot = restart. With “All miners” the worst miner of each hour counts. This shows at a glance whether outages always happen at the same time.
 - **Click an hour:** shows only the entries of that hour. Click again or the ✕ on the filter to see everything.
 - **⬇ CSV:** downloads the entries shown as a table (opens in Excel or LibreOffice).
@@ -362,6 +362,18 @@ The dashboard remembers which pool each miner is connected to and writes changes
 
 A change has to be seen on **two polls in a row** – a short hiccup creates no entry. The LOG page has the kind **“Miner pool changes”** for this. If the pool changes while the dashboard is off, it is added at the next start.
 
+**Restarts with reason:** after a restart the LOG shows how long the miner took until it was hashing, **why** it restarted and which pool it is connected to afterwards. The reason comes from the miner's firmware; older versions do not report it, then the line is missing. Possible reasons:
+
+- **power switched on:** plug, power supply or power cut
+- **by software:** restart from the web page, after an update or triggered by the firmware itself
+- **firmware crash (panic)** or **watchdog:** a fault in the firmware; if it repeats, a support export is worthwhile
+- **supply voltage too low or dropped:** check power supply and cable
+- **hardware reset:** reset button or reset pin
+
+**Counting panic resets:** under **Kind**, “Panic resets” shows the number for the chosen miner and period right away, e.g. “Panic resets (3)”. When selected, the list shows only these crashes. Watchdog restarts are not included, they stay under “Restarts”.
+
+---
+
 ## 19. Support export (report for a manufacturer's support)
 
 On the **LOG** page next to “CSV”: **🧾 Support export**. It takes the currently selected **miner and period** (also a clicked hour) and creates a report for a support ticket – **always in English**, so any support team can read it.
@@ -386,4 +398,86 @@ Some miners have LAN **and** Wi-Fi, e.g. the LuckyAxe B401: if the cable fails, 
 - Safety: the **same hostname** must answer on the second address. If a different device answers there, it does not count ("a different device answers on the second address").
 
 **Tip:** give both connections a fixed address in your router (DHCP reservation). The router sees LAN and Wi-Fi as two devices because each has its own MAC address.
+
+---
+
+## 21. Pool connections
+
+The panel **Pool connections** on the MINER page shows at a glance which miner is on which pool. Click the heading to open or close it.
+
+- **One row per miner and pool.** With dual pool there are two rows with their share of the hashrate.
+- **Dot:** normal = connected, orange = fallback pool, red = disconnected or miner offline.
+- **Ping:** response time of the pool as reported by the miner. "-" means the miner reports no value.
+- **Shares:** accepted / rejected since the miner last started.
+- **Connected for:** counts from the start of the miner or from the last pool change Miner Control has seen.
+- On a phone the pool is shown below the name; "Share" and "connected for" are hidden there.
+
+---
+
+## 22. DIAGNOSIS page – ASICs and domains
+
+For miners that report these values (AxeOS with `hashrateMonitor`) the **DIAGNOSIS** page shows every **ASIC with its domains**, so you can see *where* hashrate is missing. If no miner reports them, the button is not there.
+
+**Like a dashcam:**
+- The last **10 minutes** are kept in memory only and are overwritten all the time. Nothing is saved while everything is fine.
+- When a domain delivers **less than half of the usual value for 3 minutes**, you get a message (LOG, push kind "warnings"). The 10 minutes before are saved and the recording goes on.
+- It ends after 10 minutes of normal operation, at the latest after 24 hours. You can also start and stop it by hand.
+
+**What is recorded:** hashrate and error counter per ASIC, all domains, core and input voltage, power, clock, temperatures, fans. Every poll for the first 10 minutes, then one sample per minute. For a miner with 4 ASICs this is about **0.4 MB in 24 hours**.
+
+**Viewing:** VIEW jumps to the moment of the failure, the slider goes before and after it. **CSV** is for Excel. The last 20 recordings are kept (`data/diag/`).
+
+**Good to know:**
+- "Usual" is the median of all domains. When most of them are down at once, the target of the miner is used.
+- Nothing is checked while paused, in overheat mode and in the first 5 minutes after a restart.
+- Voltage drops shorter than the poll interval (default 10 s) can be missed. The voltage is for the whole miner, not per domain.
+- After a restart of Miner Control the 10-minute memory is empty. A running recording goes on.
+
+---
+
+## 23. COOLING page – comparing setups
+
+The **COOLING** page measures what a change of the cooling brings, for example "front open", "front without grille" and "front with grille". Miner Control **only reads** and changes nothing on the miner.
+
+**How to use it:**
+1. **Set a fixed fan speed on the miner.** In automatic mode the fan keeps adjusting, and every change makes the run invalid. The page warns about it.
+2. Choose the miner, enter a name and the room temperature, **START TEST**. The test runs on the server, you can close the page.
+3. Change the setup while the miner is running and start the next run.
+
+**Procedure:** A run takes 20 min, the last 10 min are evaluated (both adjustable). If the chip temperature moves by more than 1 °C in one direction during that part, the page shows **"Not stable yet"**. You can then extend by 10 min or accept the result as it is. Without an answer the run ends after 30 min as "not stable".
+
+A run becomes **invalid** when the miner restarts, does not answer for more than 1 min, is paused, or when frequency, voltage or fan % change. The reason is shown. Short dropouts do not count.
+
+**Too hot:** from 75 °C at the chip or 85 °C at the VR there is a red warning on the page, a log entry and a push message (kind "warnings"). Miner Control does **not** switch the miner off.
+
+**Evaluation:** a chart with all runs on top of each other and a table with average, minimum, maximum and the difference to the **first valid run**. "no data" means that the miner does not report this value.
+
+**Repeat:** takes over name and times, you enter the room temperature again. The new run is listed right behind the old one. When you delete the old one, the new one takes its place.
+
+**Export:** **ALL AS ZIP** contains the report in German and English (`.md`) and the raw data of every run as `.csv`. IP, pool and wallet addresses are not included, not even when they are part of a name.
+
+**Good to know:**
+- Runs are kept until you delete them (`data/cool/`, about 35 KB per 20 min).
+- If Miner Control restarts during a test, the run goes on when the break was shorter than 1 min.
+- If the miner does not report the configured voltage, the measured one is watched. Changes up to 12 mV are not noticed then.
+
+---
+
+## 24. Pool Control: showing the real pool
+
+A miner behind **Pool Control** only knows the address of your server. Miner Control adds the real pool, **read-only**.
+
+Pool Control is a separate, optional program and not published yet. Miner Control does not need it.
+
+- **Miner card (DETAILS) and pool connections:** name and coin of the real pool, its response time and "via Pool Control". An active backup pool is marked in orange. Hover to see address and port.
+- **POOL CONTROL ↗** on the card opens Pool Control. Switching is only done there.
+- **LOG and push:** all entries name the real pool, followed by "(Pool Control)". Own messages: pool switched, backup pool active, back on the main pool, Pool Control not reachable (after 1 minute) and reachable again.
+- **Accepted by the pool:** compares the hashrate of the miner with what the pool accepts (average of up to 60 minutes, visible after about 20 minutes). A warning comes after about 40 minutes at the earliest, if clearly less than 75 % arrives.
+
+**Without Pool Control** (not installed, stopped or no answer) Miner Control shows the pool reported by the miner, as before.
+
+**Settings:** nothing to do on the same server. Otherwise enter the address under **⚙ SETTINGS → Pool Control**; `off` stops the requests. If Pool Control has a password, set `MC_POOLCONTROL_PASSWORD` in the Miner Control stack.
+
+The port decides which entry belongs to a miner; every entry in Pool Control has its own. Miner Control does not take over wallets or pool passwords.
+
 
